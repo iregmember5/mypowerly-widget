@@ -7,10 +7,13 @@ const buttonClass = 'rounded-lg bg-[#2b5a7d] px-3 py-2 text-sm font-semibold tex
 
 const services = {
   'email-us': { title: 'Email Us', description: 'Write a sample message to the team.' },
-  'contact-us': { title: 'Contact Us' },
+  'contact-us': { title: 'Call Us' },
   'pay-us': { title: 'Pay Us', description: 'Enter a sample amount and reference to preview a payment.' },
   'schedule-an-appointment': { title: 'Schedule and Appointment', action: 'Preview appointment', confirmation: 'Appointment preview complete. No appointment was booked.', eventName: 'Appointment' },
-  'schedule-a-tour': { title: 'Schedule a Tour', eventName: 'Tour', action: 'Preview booking', confirmation: 'Tour preview complete. No booking was made.' },
+  'schedule-a-tour': { title: 'Website Tour', description: 'Take a quick look at what this website offers.' },
+  survey: { title: 'Survey', description: 'Survey preview. Questions will appear here when this feature is connected.' },
+  blogs: { title: 'Blogs', description: 'Blog preview. Posts will appear here when this feature is connected.' },
+  'join-web-forms': { title: 'Join / Web Forms' },
 };
 
 const prompts = [
@@ -251,6 +254,34 @@ function DemoSchedule({ details }) {
   );
 }
 
+const tourStops = [
+  { title: 'Welcome', description: 'Get to know the business and what you can do here.' },
+  { title: 'Explore services', description: 'See the available services and choose what interests you.' },
+  { title: 'Get in touch', description: 'Find the best way to contact the team when you are ready.' },
+];
+
+function DemoWebsiteTour() {
+  const [stop, setStop] = useState(0);
+  const current = tourStops[stop];
+
+  return (
+    <div className="flex flex-1 flex-col rounded-[14px] border border-[#4f8aaa] bg-[#e8f2fb] p-4 text-[#0b1d51]">
+      <p className="text-xs font-semibold uppercase tracking-wide text-[#2b5a7d]">Stop {stop + 1} of {tourStops.length}</p>
+      <div className="flex flex-1 flex-col justify-center py-8 text-center">
+        <span aria-hidden="true" className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-white text-2xl shadow-sm">{['👋', '🧭', '💬'][stop]}</span>
+        <h3 className="text-xl font-bold">{current.title}</h3>
+        <p className="mt-2 text-sm leading-6 text-[#334155]">{current.description}</p>
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <button type="button" disabled={stop === 0} onClick={() => setStop(previous => previous - 1)} className="rounded-lg px-3 py-2 text-sm font-semibold text-[#2b5a7d] disabled:invisible">Back</button>
+        <button type="button" onClick={() => setStop(previous => previous === tourStops.length - 1 ? 0 : previous + 1)} className={buttonClass}>
+          {stop === tourStops.length - 1 ? 'Start again' : 'Next →'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function DemoPayment() {
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
@@ -301,7 +332,80 @@ function DemoPayment() {
     </form>
   );
 }
-export function DemoService({ service }) {
+const sampleSignatureForms = [
+  { id: 'agreement', title: 'Service agreement', description: 'Review service terms before signing.' },
+  { id: 'vendor', title: 'Vendor onboarding', description: 'Provide details for a new vendor relationship.' },
+  { id: 'consent', title: 'Consent form', description: 'Read and sign a consent statement.' },
+];
+
+function DemoWebForms({ view, onViewChange }) {
+  const [selectedForms, setSelectedForms] = useState([]);
+  const [previewComplete, setPreviewComplete] = useState(false);
+  const toggleForm = id => {
+    setSelectedForms(current => current.includes(id) ? current.filter(formId => formId !== id) : [...current, id]);
+    setPreviewComplete(false);
+  };
+
+  if (!view) return (
+    <section className="flex flex-col gap-3 px-1 py-2 text-[#0b1d51]">
+      <p className="text-sm text-[#334155]">Choose what you would like to do.</p>
+      <button type="button" onClick={() => onViewChange('waitlist')} className="rounded-2xl border border-[#4f8aaa] bg-[#e8f2fb] p-5 text-left text-[#0b1d51] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b3c81]">
+        <span className="block text-lg font-bold">Join Waitlist</span>
+        <span className="mt-1 block text-sm">Leave your details to preview a waitlist request.</span>
+      </button>
+      <button type="button" onClick={() => onViewChange('signature')} className="rounded-2xl border border-[#4f8aaa] bg-[#e8f2fb] p-5 text-left text-[#0b1d51] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b3c81]">
+        <span className="block text-lg font-bold">eSignature Forms</span>
+        <span className="mt-1 block text-sm">Browse forms and preview a signature request.</span>
+      </button>
+    </section>
+  );
+
+  if (view === 'waitlist') return (
+    <section className="space-y-4 text-[#0b1d51]">
+      <h2 className="text-[29px] font-bold leading-[1.16] text-[#111a3a]">Join Waitlist</h2>
+      <p className="text-[15px] leading-[1.4] text-[#1f2937]">Enter sample details to see how joining a waitlist could work.</p>
+      <form className="space-y-4 rounded-[14px] border border-[#4f8aaa] bg-[#e8f2fb] p-3" onSubmit={event => { event.preventDefault(); setPreviewComplete(true); }} onChange={() => setPreviewComplete(false)}>
+        <label className="block space-y-1 text-[14px] font-bold">
+          <span>Your name *</span>
+          <input type="text" required autoComplete="name" className={emailFieldClass} />
+        </label>
+        <label className="block space-y-1 text-[14px] font-bold">
+          <span>Email address *</span>
+          <input type="email" required autoComplete="email" className={emailFieldClass} />
+        </label>
+        <button type="submit" className="w-full rounded-lg bg-[#0b3c81] px-3 py-2.5 text-sm font-bold text-white hover:bg-[#082f67] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b3c81]">Preview waitlist request</button>
+        <p role="status" className="text-sm text-[#334155]">{previewComplete ? 'Waitlist preview complete. Your details were not sent or saved.' : 'Preview only. Your details will not be sent or saved.'}</p>
+      </form>
+    </section>
+  );
+
+  return (
+    <section className="space-y-4 text-[#0b1d51]">
+      <h2 className="text-[29px] font-bold leading-[1.16] text-[#111a3a]">eSignature Forms</h2>
+      <p className="text-[15px] leading-[1.4] text-[#1f2937]">Choose the forms you want sent to your email for eSignature. Select more than one if needed.</p>
+      <form className="space-y-4" onSubmit={event => { event.preventDefault(); setPreviewComplete(true); }} onChange={() => setPreviewComplete(false)}>
+        <fieldset className="space-y-2">
+          <legend className="mb-2 text-sm font-bold">Choose forms for eSignature *</legend>
+          {sampleSignatureForms.map(form => (
+            <button key={form.id} type="button" aria-pressed={selectedForms.includes(form.id)} onClick={() => toggleForm(form.id)} className={'block w-full rounded-lg border bg-[#e8f2fb] px-3 py-2.5 text-left text-[#0b1d51] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b3c81] ' + (selectedForms.includes(form.id) ? 'border-[#0b3c81] ring-2 ring-[#0b3c81]' : 'border-[#4f8aaa]')}>
+              <span className="block text-sm font-bold">{form.title}</span>
+              <span className="block text-xs text-[#334155]">{form.description}</span>
+            </button>
+          ))}
+        </fieldset>
+        <label className="block space-y-1 text-[14px] font-bold">
+          <span>Your email address *</span>
+          <input type="email" required autoComplete="email" className={emailFieldClass} />
+        </label>
+        <button type="submit" disabled={!selectedForms.length} className="w-full rounded-lg bg-[#0b3c81] px-3 py-2.5 text-sm font-bold text-white hover:bg-[#082f67] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b3c81] disabled:cursor-not-allowed disabled:opacity-50">Send forms</button>
+        <p role="status" className="text-sm text-[#334155]">{previewComplete ? `${selectedForms.length} form${selectedForms.length === 1 ? '' : 's'} selected. This is a preview; no email was sent.` : 'Demo only. No forms will be emailed until this feature is connected.'}</p>
+      </form>
+    </section>
+  );
+}
+
+export function DemoService({ service, webFormsView, onWebFormsViewChange }) {
+  if (service === 'join-web-forms') return <DemoWebForms view={webFormsView} onViewChange={onWebFormsViewChange} />;
   const details = services[service];
   const prominent = service === 'email-us' || service === 'contact-us' || service === 'pay-us';
   return (
@@ -314,7 +418,86 @@ export function DemoService({ service }) {
       {service === 'email-us' && <DemoEmailForm />}
       {service === 'contact-us' && <DemoContact />}
       {service === 'pay-us' && <DemoPayment />}
+      {service === 'schedule-a-tour' && <DemoWebsiteTour />}
       {details.eventName && <DemoSchedule details={details} />}
+    </section>
+  );
+}
+
+const helpQuestions = [
+  { question: 'How do I get started?', answer: 'Choose a service from the widget home screen. This help content is a preview.' },
+  { question: 'How can I contact someone?', answer: 'Go back to Support and choose Chat, Email Us, or Call Us.' },
+  { question: 'Where can I find more information?', answer: 'Open the Knowledge Base from Support to browse sample articles.' },
+];
+
+const sampleArticles = [
+  { title: 'Getting started', description: 'An introduction to using the available services.' },
+  { title: 'Contacting support', description: 'Ways to reach the team through the widget.' },
+  { title: 'Requesting documents', description: 'What to prepare before requesting a document.' },
+];
+
+export function DemoSupportPage({ view }) {
+  const [query, setQuery] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+
+  if (view === 'help') return (
+    <section className="space-y-4 p-2 text-[#0b1d51]">
+      <h2 className="text-2xl font-bold">Help</h2>
+      <p className="text-sm text-[#334155]">Answers to common questions.</p>
+      {helpQuestions.map(item => (
+        <details key={item.question} className="rounded-xl border border-[#4f8aaa] bg-[#e8f2fb] p-4">
+          <summary className="cursor-pointer font-semibold">{item.question}</summary>
+          <p className="pt-3 text-sm leading-6 text-[#334155]">{item.answer}</p>
+        </details>
+      ))}
+    </section>
+  );
+
+  if (view === 'knowledge') return (
+    <section className="space-y-4 p-2 text-[#0b1d51]">
+      <h2 className="text-2xl font-bold">Knowledge Base</h2>
+      <label className="block text-sm font-semibold">Search articles
+        <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search topics..." className={fieldClass + ' mt-2'} />
+      </label>
+      {sampleArticles.filter(article => article.title.toLowerCase().includes(query.toLowerCase())).map(article => (
+        <article key={article.title} className="rounded-xl border border-[#4f8aaa] bg-[#e8f2fb] p-4">
+          <h3 className="font-bold">{article.title}</h3>
+          <p className="mt-1 text-sm text-[#334155]">{article.description}</p>
+        </article>
+      ))}
+      {!sampleArticles.some(article => article.title.toLowerCase().includes(query.toLowerCase())) && <p className="text-sm text-[#334155]">No sample articles found.</p>}
+    </section>
+  );
+
+  return (
+    <section className="space-y-4 text-[#0b1d51]">
+      <h2 className="text-[29px] font-bold leading-[1.16] text-[#111a3a]">Request a Letter</h2>
+      <p className="text-[15px] leading-[1.4] text-[#1f2937]">Preview the details needed for a letter request.</p>
+      <form className="space-y-4 rounded-[14px] border border-[#4f8aaa] bg-[#e8f2fb] p-3" onSubmit={event => { event.preventDefault(); setSubmitted(true); }} onChange={() => setSubmitted(false)}>
+        <p className="text-[13px] font-medium text-[#334155]">* Required fields</p>
+        <label className="block space-y-1 text-[14px] font-bold text-[#0b1d51]">
+          <span>Letter type *</span>
+          <select required className={emailFieldClass} defaultValue="">
+            <option value="" disabled>Choose a letter...</option>
+            <option>Confirmation letter</option>
+            <option>General request</option>
+          </select>
+        </label>
+        <label className="block space-y-1 text-[14px] font-bold text-[#0b1d51]">
+          <span>Your name *</span>
+          <input required className={emailFieldClass} />
+        </label>
+        <label className="block space-y-1 text-[14px] font-bold text-[#0b1d51]">
+          <span>Email address *</span>
+          <input type="email" required className={emailFieldClass} />
+        </label>
+        <label className="block space-y-1 text-[14px] font-bold text-[#0b1d51]">
+          <span>Details *</span>
+          <textarea required rows={3} className={emailFieldClass + ' resize-y'} />
+        </label>
+        <button type="submit" className="w-full rounded-lg bg-[#0b3c81] px-3 py-2.5 text-sm font-bold text-white hover:bg-[#082f67] focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-2 focus-visible:outline-[#0b3c81]">Preview request</button>
+        <p role="status" className="text-sm text-[#334155]">{submitted && 'Letter request preview complete. No request was sent.'}</p>
+      </form>
     </section>
   );
 }

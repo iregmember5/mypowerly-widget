@@ -3,7 +3,7 @@ import WidgetHome from './components/WidgetHome';
 import { WidgetBrandAvatar } from './components/PartnerLogos';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import W9QuickRequest from './components/W9QuickRequest';
-import { DemoAiChat, DemoService } from './components/DemoServices';
+import { DemoAiChat, DemoService, DemoSupportPage } from './components/DemoServices';
 import { readPublicTaxChoices, taxSelectionPayload, deliveryConfirmed, publicMessage, selectionUnavailable } from './lib/publicTaxForms';
 import { getEmbeddingOrigin } from './lib/embeddingOrigin';
 import { Notification, toast } from './components/Toast';
@@ -11,12 +11,15 @@ import { Notification, toast } from './components/Toast';
 class PublicWidgetError extends Error {}
 const API_BASE_URLS = ['https://mypowerly.com/v1', 'https://esign-admin.signmary.com'];
 const shortcutIcons = {
+  'get-in-touch': 'M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.6-4.1A8.5 8.5 0 1 1 21 11.5Z',
   chat: 'M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.6-4.1A8.5 8.5 0 1 1 21 11.5ZM8 12h.01M12 12h.01M16 12h.01',
   'email-us': 'M3 5h18v14H3zM3 6l9 7 9-7',
   'contact-us': 'M5 3h4l2 5-2.5 2a13 13 0 0 0 5.5 5.5l2-2.5 5 2v4a2 2 0 0 1-2 2C10.2 21 3 13.8 3 5a2 2 0 0 1 2-2Z',
-  'pay-us': 'M3 5h18v14H3zM3 10h18M7 15h5',
-  'schedule-an-appointment': 'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5',
-  'schedule-a-tour': 'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-14 4h3m4 0h3m-10 3h3m4 0h3',
+  'schedule-an-appointment': 'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-14 4h3m4 0h3m-10 3h3m4 0h3',
+  'schedule-a-tour': 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm3.5 6.5-2.2 4.8-4.8 2.2 2.2-4.8 4.8-2.2Z',
+  survey: 'M9 3h6m-7 2H5v16h14V5h-3M8 11l2 2 4-4m-6 8h8',
+  blogs: 'M3 4h15v14a2 2 0 0 0 2 2H5a2 2 0 0 1-2-2V4Zm15 4h3v10a2 2 0 0 1-2 2M6.5 7.5h8v4h-8zM6.5 14.5h8M6.5 17.5h8',
+  'join-web-forms': 'M4 4h16v16H4zM8 9h8m-8 4h8m-8 4h5m11-11v6m-3-3h6',
 };
 
 const shortcutButtonClass = 'widget-gradient-button pointer-events-auto grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-white text-white shadow-md transition-[filter,transform] duration-200 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white';
@@ -32,7 +35,9 @@ const W9Widget = () => {
   const [selectedService, setSelectedService] = useState('');
   const [showServiceForm, setShowServiceForm] = useState(false);
   const [chatTab, setChatTab] = useState(null);
+  const [contactView, setContactView] = useState(null);
   const [demoService, setDemoService] = useState(null);
+  const [webFormsView, setWebFormsView] = useState(null);
   const [hasOpenedLiveChat, setHasOpenedLiveChat] = useState(false);
   const [iframeLoading, setIframeLoading] = useState(true);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -120,19 +125,21 @@ const W9Widget = () => {
   ];
   const serviceOptions = [
     { value: '', label: 'Choose a service...' },
-    { value: 'email-us', label: 'Email Us' },
-    { value: 'contact-us', label: 'Contact Us' },
+    { value: 'get-in-touch', label: 'Support' },
     { value: 'pay-us', label: 'Pay Us' },
     ...(w9ChaserEnabled ? [{ value: 'w9-request', label: 'W9 - Vendor Compliance' }] : []),
     { value: 'schedule-an-appointment', label: 'Schedule and Appointment' },
-    ...(chatTabs.length ? [{ value: 'chat', label: 'Chat' }] : []),
-    { value: 'schedule-a-tour', label: 'Schedule a Tour' },
+    { value: 'schedule-a-tour', label: 'Website Tour' },
+    { value: 'survey', label: 'Survey' },
+    { value: 'blogs', label: 'Blogs' },
+    { value: 'join-web-forms', label: 'Join / Web Forms' },
   ];
+  const shortcutOptions = serviceOptions.filter(option => option.value);
 
   const urlParams = new URLSearchParams(window.location.search);
   const widgetId = urlParams.get('id');
   const canShowShortcuts = Boolean(widgetId && apiBaseUrl && !isDevelopmentMode && !validationError);
-  const shortcutCount = serviceOptions.length - 1;
+  const shortcutCount = shortcutOptions.length;
 
   useEffect(() => {
     if (isValidating) return;
@@ -417,6 +424,8 @@ const W9Widget = () => {
     setIsOpen(true);
     setShowServiceForm(false);
     setDemoService(null);
+    setWebFormsView(null);
+    setContactView(null);
     resetChat();
     setSelectedService('');
     setName('');
@@ -433,6 +442,8 @@ const W9Widget = () => {
     setIsOpen(false);
     setShowServiceForm(false);
     setDemoService(null);
+    setWebFormsView(null);
+    setContactView(null);
     resetChat();
     setSelectedService('');
     setName('');
@@ -448,13 +459,15 @@ const W9Widget = () => {
       toast.push(<Notification type="danger">Please select a service</Notification>);
       return;
     }
+    setWebFormsView(null);
     if (service === 'w9-request') {
       if (!w9ChaserEnabled) return;
       setShowServiceForm(true);
       setTimeout(() => contentRef.current?.scrollTo({ top: 0 }), 0);
-    } else if (service === 'chat') {
-      if (!chatTabs.length) return;
-      selectChatTab(chatTabs[0].id);
+    } else if (service === 'get-in-touch') {
+      setDemoService(null);
+      resetChat();
+      setContactView('choose');
       contentRef.current?.scrollTo({ top: 0 });
     } else {
       setDemoService(service);
@@ -462,8 +475,10 @@ const W9Widget = () => {
     }
   };
 
-  const activeService = showServiceForm ? 'w9-request' : chatTab ? 'chat' : demoService;
-  const headerTitle = activeService ? serviceOptions.find(option => option.value === activeService)?.label || 'Chat' : siteDomain || siteName;
+  const activeService = showServiceForm ? 'w9-request' : contactView ? 'get-in-touch' : demoService;
+  const supportTitles = { chat: 'Chat', email: 'Email Us', call: 'Call Us', help: 'Help', knowledge: 'Knowledge Base', letter: 'Request a Letter' };
+  const webFormsTitles = { waitlist: 'Join Waitlist', signature: 'eSignature Forms' };
+  const headerTitle = webFormsView ? webFormsTitles[webFormsView] : contactView && contactView !== 'choose' ? supportTitles[contactView] : activeService ? shortcutOptions.find(option => option.value === activeService)?.label || 'Chat' : siteDomain || siteName;
 
   const showShortcutTooltip = (button, label) => {
     const rect = button.getBoundingClientRect();
@@ -483,6 +498,19 @@ const W9Widget = () => {
   };
 
   const handleBackButton = () => {
+    if (webFormsView) {
+      setWebFormsView(null);
+      contentRef.current?.scrollTo({ top: 0 });
+      return;
+    }
+    if (contactView && contactView !== 'choose') {
+      setContactView('choose');
+      setDemoService(null);
+      resetChat();
+      contentRef.current?.scrollTo({ top: 0 });
+      return;
+    }
+    setContactView(null);
     setShowServiceForm(false);
     setDemoService(null);
     resetChat();
@@ -617,7 +645,7 @@ const W9Widget = () => {
                 onClick={() => {
                   setShortcutTooltip(null);
                   if (!shortcutsOpen) {
-                    setBirdFlights(Object.fromEntries(serviceOptions.filter(option => option.value).map(option => [
+                    setBirdFlights(Object.fromEntries(shortcutOptions.map(option => [
                       option.value, {
                         '--flight-x': (Math.random() * 10 - 6) + 'px',
                         '--flight-bank': (Math.random() * 36 - 18) + 'deg',
@@ -626,7 +654,7 @@ const W9Widget = () => {
                     ])));
                     setShortcutMenuMounted(true);
                   } else {
-                    setBirdFlights(Object.fromEntries(serviceOptions.filter(option => option.value).map(option => [
+                    setBirdFlights(Object.fromEntries(shortcutOptions.map(option => [
                       option.value, {
                         '--release-x': -(35 + Math.random() * 65) + 'px',
                         '--release-y': -(25 + Math.random() * 90) + 'px',
@@ -672,7 +700,7 @@ const W9Widget = () => {
                   className="pointer-events-none absolute bottom-0 right-0 pb-[60px] pl-24 max-h-[calc(100dvh-16px)] overflow-y-auto [scrollbar-width:none]"
                 >
                   <div className="flex flex-col gap-2">
-                    {serviceOptions.filter(option => option.value).map((option, index) => (
+                    {shortcutOptions.map((option, index) => (
                       <button
                         key={option.value}
                         type="button"
@@ -703,6 +731,11 @@ const W9Widget = () => {
                         <span className={shortcutButtonClass + ' service-disc pointer-events-none'}>
                         {option.value === 'w9-request' ? (
                           <span aria-hidden="true" className="text-sm font-bold">W9</span>
+                        ) : option.value === 'pay-us' ? (
+                          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+                            <circle cx="12" cy="12" r="9" />
+                            <text x="12" y="17" textAnchor="middle" fontSize="15" fontWeight="800" fill="currentColor" stroke="none">$</text>
+                          </svg>
                         ) : (
                           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                             <path d={shortcutIcons[option.value]} />
@@ -755,13 +788,13 @@ const W9Widget = () => {
             flexShrink: 0
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
-              {!showServiceForm && !chatTab && !demoService && <WidgetBrandAvatar className="h-10 w-10 p-1" />}
-              {(showServiceForm || chatTab || demoService) && (
+              {!showServiceForm && !contactView && !demoService && <WidgetBrandAvatar className="h-10 w-10 p-1" />}
+              {(showServiceForm || contactView || demoService) && (
                 <button
                   type="button"
                   onClick={handleBackButton}
                   disabled={loading}
-                  aria-label="Back to services"
+                  aria-label={webFormsView ? 'Back to web forms' : contactView && contactView !== 'choose' ? 'Back to contact options' : 'Back to services'}
                   className="shrink-0 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white hover:opacity-75 disabled:opacity-50"
                   style={{ width: 36, height: 40, padding: 0, background: 'transparent', border: 'none', color: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                 >
@@ -800,7 +833,7 @@ const W9Widget = () => {
             flex: 1,
             overflowY: 'auto',
             overflowX: 'hidden',
-            padding: chatTab ? '0' : '10px',
+            padding: contactView === 'chat' ? '0' : '10px',
             paddingBottom: '14px',
             minHeight: 0,
             display: 'flex',
@@ -894,6 +927,34 @@ const W9Widget = () => {
               }}>
                 Invalid widget configuration. Widget ID is required.
               </div>
+            ) : contactView === 'choose' ? (
+              <div className="flex flex-1 flex-col gap-3 px-3 py-3">
+                <button type="button" disabled={!chatTabs.length} onClick={() => {
+                  setContactView('chat');
+                  selectChatTab(chatTabs[0].id);
+                }} className="rounded-2xl border border-[#4f8aaa] bg-[#e8f2fb] p-5 text-left text-[#0b1d51] disabled:opacity-50">
+                  <span className="block text-lg font-bold">Chat</span>
+                  <span className="mt-1 block text-sm">Talk with us here.</span>
+                </button>
+                <button type="button" onClick={() => setContactView('email')} className="rounded-2xl border border-[#4f8aaa] bg-[#e8f2fb] p-5 text-left text-[#0b1d51]">
+                  <span className="block text-lg font-bold">Email Us</span>
+                  <span className="mt-1 block text-sm">Send a message to the team.</span>
+                </button>
+                <button type="button" onClick={() => setContactView('call')} className="rounded-2xl border border-[#4f8aaa] bg-[#e8f2fb] p-5 text-left text-[#0b1d51]">
+                  <span className="block text-lg font-bold">Call Us</span>
+                  <span className="mt-1 block text-sm">Find our phone number and office hours.</span>
+                </button>
+                {[
+                  ['help', 'Help', 'Find answers to common questions.'],
+                  ['knowledge', 'Knowledge Base', 'Browse helpful articles.'],
+                  ['letter', 'Request a Letter', 'Preview a letter request.'],
+                ].map(([view, label, description]) => (
+                  <button key={view} type="button" onClick={() => setContactView(view)} className="rounded-2xl border border-[#4f8aaa] bg-[#e8f2fb] p-5 text-left text-[#0b1d51]">
+                    <span className="block text-lg font-bold">{label}</span>
+                    <span className="mt-1 block text-sm">{description}</span>
+                  </button>
+                ))}
+              </div>
             ) : chatTab ? (
               <div className="flex min-h-0 flex-1 flex-col">
                 <div role="tablist" aria-label="Chat type" className="flex shrink-0 border-b border-gray-200">
@@ -953,8 +1014,12 @@ const W9Widget = () => {
                   </div>
                 )}
               </div>
+            ) : contactView === 'email' || contactView === 'call' ? (
+              <DemoService service={contactView === 'email' ? 'email-us' : 'contact-us'} />
+            ) : contactView ? (
+              <DemoSupportPage key={contactView} view={contactView} />
             ) : demoService ? (
-              <DemoService key={demoService} service={demoService} />
+              <DemoService key={demoService} service={demoService} webFormsView={webFormsView} onWebFormsViewChange={view => { setWebFormsView(view); contentRef.current?.scrollTo({ top: 0 }); }} />
             ) : !showServiceForm ? (
               <WidgetHome
                 siteName={siteName}

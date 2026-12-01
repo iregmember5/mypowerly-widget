@@ -3,8 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 const iconPaths = {
   'email-us': 'M3 5h18v14H3zM3 6l9 7 9-7',
   'contact-us': 'M5 3h4l2 5-2.5 2a13 13 0 0 0 5.5 5.5l2-2.5 5 2v4a2 2 0 0 1-2 2C10.2 21 3 13.8 3 5a2 2 0 0 1 2-2Z',
-  'schedule-an-appointment': 'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5',
-  'schedule-a-tour': 'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-14 4h3m4 0h3m-10 3h3m4 0h3',
+  'schedule-an-appointment': 'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-14 4h3m4 0h3m-10 3h3m4 0h3',
+  'get-in-touch': 'M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.6-4.1A8.5 8.5 0 1 1 21 11.5Z',
+  'schedule-a-tour': 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm3.5 6.5-2.2 4.8-4.8 2.2 2.2-4.8 4.8-2.2Z',
+  survey: 'M9 3h6m-7 2H5v16h14V5h-3M8 11l2 2 4-4m-6 8h8',
+  blogs: 'M3 4h15v14a2 2 0 0 0 2 2H5a2 2 0 0 1-2-2V4Zm15 4h3v10a2 2 0 0 1-2 2M6.5 7.5h8v4h-8zM6.5 14.5h8M6.5 17.5h8',
+  'join-web-forms': 'M4 4h16v16H4zM8 9h8m-8 4h8m-8 4h5m11-11v6m-3-3h6',
 };
 
 function ServiceIcon({ value }) {
@@ -20,10 +24,8 @@ function ServiceIcon({ value }) {
   if (value === 'pay-us') {
     return (
       <svg {...common}>
-        <rect x="2" y="4" width="19" height="15" rx="2" />
-        <path d="M2 9h19M5 15h5" />
-        <circle cx="18" cy="18" r="5" fill="#f5a623" stroke="none" />
-        <text x="18" y="20.5" textAnchor="middle" fontSize="7" fontWeight="800" fill="#fff" stroke="none">$</text>
+        <circle cx="12" cy="12" r="9" />
+        <text x="12" y="17" textAnchor="middle" fontSize="15" fontWeight="800" fill="currentColor" stroke="none">$</text>
       </svg>
     );
   }  if (value === 'w9-request') {
