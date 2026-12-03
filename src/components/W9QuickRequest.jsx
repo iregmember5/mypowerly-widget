@@ -70,7 +70,7 @@ export default function W9QuickRequest({ name, setName, email, setEmail, phone, 
           <Input id="quick-w9-phone" type="tel" autoComplete="tel" maxLength={30} value={phone} onChange={event => setPhone(event.target.value)} placeholder="Enter your phone number" style={{ marginTop: 6 }} />
         </label>
       </fieldset>
-      <Button type="submit" loading={loading} disabled={busy || !enabled || !selectedForm} style={{ width: '100%', background: '#0b3c81', color: 'white', opacity: busy || !enabled || !selectedForm ? 0.6 : 1 }}>Send {formCode} request to my email</Button>
+      <Button type="submit" loading={loading} disabled={busy || !enabled || !selectedForm} style={{ width: '100%', background: '#0b3c81', color: 'white', opacity: busy || !enabled || !selectedForm ? 0.6 : 1 }}>Send Form Request</Button>
     </form>
   );
 }
