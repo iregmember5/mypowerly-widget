@@ -16,8 +16,6 @@ const shortcutIcons = {
   'email-us': 'M3 5h18v14H3zM3 6l9 7 9-7',
   'contact-us': 'M5 3h4l2 5-2.5 2a13 13 0 0 0 5.5 5.5l2-2.5 5 2v4a2 2 0 0 1-2 2C10.2 21 3 13.8 3 5a2 2 0 0 1 2-2Z',
   'schedule-an-appointment': 'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-14 4h3m4 0h3m-10 3h3m4 0h3',
-  'schedule-a-tour': 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm3.5 6.5-2.2 4.8-4.8 2.2 2.2-4.8 4.8-2.2Z',
-  survey: 'M9 3h6m-7 2H5v16h14V5h-3M8 11l2 2 4-4m-6 8h8',
   blogs: 'M3 4h15v14a2 2 0 0 0 2 2H5a2 2 0 0 1-2-2V4Zm15 4h3v10a2 2 0 0 1-2 2M6.5 7.5h8v4h-8zM6.5 14.5h8M6.5 17.5h8',
   'join-web-forms': 'M4 4h16v16H4zM8 9h8m-8 4h8m-8 4h5m11-11v6m-3-3h6',
 };
@@ -127,14 +125,13 @@ const W9Widget = () => {
     { value: '', label: 'Choose a service...' },
     { value: 'get-in-touch', label: 'Support' },
     { value: 'pay-us', label: 'Pay Us' },
-    ...(w9ChaserEnabled ? [{ value: 'w9-request', label: 'W9 - Vendor Compliance' }] : []),
-    { value: 'schedule-an-appointment', label: 'Schedule and Appointment' },
-    { value: 'schedule-a-tour', label: 'Website Tour' },
-    { value: 'survey', label: 'Survey' },
+    { value: 'w9-request', label: 'W9 - Vendor Compliance' },
+    { value: 'schedule-an-appointment', label: 'Schedule an Appointment' },
     { value: 'blogs', label: 'Blogs' },
     { value: 'join-web-forms', label: 'Join / Web Forms' },
   ];
   const shortcutOptions = serviceOptions.filter(option => option.value);
+  const dropdownOptions = serviceOptions.filter(option => option.value !== 'w9-request' || w9ChaserEnabled);
 
   const urlParams = new URLSearchParams(window.location.search);
   const widgetId = urlParams.get('id');
@@ -461,7 +458,6 @@ const W9Widget = () => {
     }
     setWebFormsView(null);
     if (service === 'w9-request') {
-      if (!w9ChaserEnabled) return;
       setShowServiceForm(true);
       setTimeout(() => contentRef.current?.scrollTo({ top: 0 }), 0);
     } else if (service === 'get-in-touch') {
@@ -476,8 +472,8 @@ const W9Widget = () => {
   };
 
   const activeService = showServiceForm ? 'w9-request' : contactView ? 'get-in-touch' : demoService;
-  const supportTitles = { chat: 'Chat', email: 'Email Us', call: 'Call Us', help: 'Help', knowledge: 'Knowledge Base', letter: 'Request a Letter' };
-  const webFormsTitles = { waitlist: 'Join Waitlist', signature: 'eSignature Forms' };
+  const supportTitles = { chat: 'Chat', email: 'Email Us', call: 'Call Us', help: 'Help', knowledge: 'Knowledge Base', letter: 'Request a Letter', issue: 'Report an Issue / Bug', location: 'Google Map / Location', survey: 'Survey', newsletter: 'Subscribe to Newsletter' };
+  const webFormsTitles = { waitlist: 'Join Waitlist', signature: 'eSignature Forms', intake: 'Client Intake and Interview' };
   const headerTitle = webFormsView ? webFormsTitles[webFormsView] : contactView && contactView !== 'choose' ? supportTitles[contactView] : activeService ? shortcutOptions.find(option => option.value === activeService)?.label || 'Chat' : siteDomain || siteName;
 
   const showShortcutTooltip = (button, label) => {
@@ -948,6 +944,10 @@ const W9Widget = () => {
                   ['help', 'Help', 'Find answers to common questions.'],
                   ['knowledge', 'Knowledge Base', 'Browse helpful articles.'],
                   ['letter', 'Request a Letter', 'Preview a letter request.'],
+                  ['issue', 'Report an Issue / Bug', 'Tell us what went wrong.'],
+                  ['location', 'Google Map / Location', 'Find where the business is located.'],
+                  ['survey', 'Survey', 'Share your feedback.'],
+                  ['newsletter', 'Subscribe to Newsletter', 'Get news and updates by email.'],
                 ].map(([view, label, description]) => (
                   <button key={view} type="button" onClick={() => setContactView(view)} className="rounded-2xl border border-[#4f8aaa] bg-[#e8f2fb] p-5 text-left text-[#0b1d51]">
                     <span className="block text-lg font-bold">{label}</span>
@@ -1023,7 +1023,7 @@ const W9Widget = () => {
             ) : !showServiceForm ? (
               <WidgetHome
                 siteName={siteName}
-                options={serviceOptions}
+                options={dropdownOptions}
                 selectedService={selectedService}
                 onServiceChange={value => { setSelectedService(value); setW9SentTo(''); }}
                 onContinue={() => handleServiceSelect(selectedService)}
