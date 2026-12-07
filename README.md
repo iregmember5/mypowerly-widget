@@ -99,3 +99,5 @@ Owners choose the offered forms and compliance packets at
 `/widget/mypowerly` → domain Settings. The workflow-card publication switch is
 retired. Vendor types are the full public workspace catalog.
 See [the per-domain backend handoff](docs/DOMAIN_WIDGET_BACKEND_HANDOFF.md).
+
+That's it.
