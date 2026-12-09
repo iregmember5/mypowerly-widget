@@ -1,6 +1,7 @@
 (function() {
   // ============ TESTING CONFIG ============
-  const DEV_MODE = false;                                          // Set to true for local testing
+  // data-dev="true" on the script tag turns dev mode on, but only on localhost (see public/voice-test.html).
+  const DEV_MODE = ['localhost', '127.0.0.1'].includes(location.hostname) && document.currentScript.getAttribute('data-dev') === 'true';
   const DEV_WIDGET_URL = 'http://localhost:5174/';                // Local widget URL when DEV_MODE is true
   const DEV_DOMAIN = 'https://test.com';                          // Registered Domain to use for API calls when DEV_MODE is true
   const PROD_WIDGET_URL = 'https://mypowerlywidget.mypowerly.com'; // Live widget URL
@@ -189,5 +190,22 @@
         document.body.appendChild(iframe);
       });
     }
+
+    // Voice calls run in this page (the registered website), never in the iframe.
+    // See voice-bridge.js. If it cannot load, the iframe simply hides the call option.
+    const voiceScript = document.createElement('script');
+    voiceScript.src = widgetOrigin + '/w9-widget/voice-bridge.js' + (DEV_MODE ? '' : '?v=' + Date.now());
+    voiceScript.async = true;
+    voiceScript.onload = function() {
+      if (window.MyPowerlyVoice) {
+        window.MyPowerlyVoice.start({
+          widgetId: widgetId,
+          iframe: iframe,
+          widgetOrigin: widgetOrigin,
+          apiBases: ['https://mypowerly.com/v1', 'https://esign-admin.signmary.com']
+        });
+      }
+    };
+    document.head.appendChild(voiceScript);
   }
 })();

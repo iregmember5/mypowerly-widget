@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Voice call test page</title>
+  </head>
+  <body style="font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem">
+    <h1>Voice call test page</h1>
+    <p>
+      This page plays the part of a customer's website. Its address (<code id="origin"></code>) is the origin the backend
+      checks, so it must be registered as a website with voice calls switched on.
+    </p>
+    <script>document.getElementById('origin').textContent = location.origin;</script>
+    <!-- Local only: data-dev is ignored anywhere except localhost. -->
+    <script src="/w9-widget/widget.js" id="f3435bbf-789b-4a29-9206-7de2f1bd36f6" data-dev="true"></script>
+  </body>
+</html>
