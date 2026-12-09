@@ -19,7 +19,10 @@
     ".msd h2{margin:0 0 12px;font-size:1.25em}.msd h3{margin:16px 0 6px;font-size:1em}" +
     ".msd ul{list-style:none;margin:0;padding:0;display:grid;gap:6px 20px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}" +
     ".msd a{color:var(--msd-c);text-decoration:underline}" +
-    ".msd select{font:inherit;min-height:40px;margin:0 8px 8px 0;padding:0 8px;border:1px solid #bbb;border-radius:8px;background:#fff;color:#111;max-width:100%}" +
+    ".msd [role=group]{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}" +
+    ".msd button{font:inherit;font-size:.875em;min-height:40px;padding:0 14px;border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;cursor:pointer}" +
+    ".msd button[aria-pressed=true]{background:var(--msd-c);border-color:var(--msd-c);color:#fff}" +
+    ".msd button:focus-visible,.msd a:focus-visible{outline:2px solid var(--msd-c);outline-offset:2px}" +
     ".msd [hidden]{display:none!important}";
 
   function el(tag, text) {
@@ -32,16 +35,23 @@
     return typeof value === "string" && /^https?:\/\//i.test(value) ? value : null;
   }
 
-  function filter(label, values, onChange) {
-    var select = el("select");
-    select.setAttribute("aria-label", label);
-    [""].concat(values).forEach(function (value) {
-      var option = el("option", value || label);
-      option.value = value;
-      select.appendChild(option);
+  // A row of toggle buttons; the first one clears the filter.
+  function pills(label, allLabel, options, onSelect) {
+    var row = el("div");
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", label);
+    var buttons = [["", allLabel]].concat(options).map(function (option) {
+      var button = el("button", option[1]);
+      button.type = "button";
+      button.setAttribute("aria-pressed", option[0] ? "false" : "true");
+      button.addEventListener("click", function () {
+        buttons.forEach(function (other) { other.setAttribute("aria-pressed", other === button ? "true" : "false"); });
+        onSelect(option[0]);
+      });
+      row.appendChild(button);
+      return button;
     });
-    select.addEventListener("change", onChange);
-    return select;
+    return row;
   }
 
   function unique(pages, field) {
@@ -64,21 +74,31 @@
 
     var items = [];
     var sections = [];
-    var city = null;
-    var service = null;
+    var chosen = { tier: "", city: "", service: "" };
+    var status = el("p");
+    status.setAttribute("role", "status");
+    status.hidden = true;
     // Filtering only hides links; every link stays in the document.
     function apply() {
+      var shown = 0;
       items.forEach(function (item) {
-        item.node.hidden = !!((city && city.value && item.page.city !== city.value) || (service && service.value && item.page.service !== service.value));
+        item.node.hidden = Object.keys(chosen).some(function (field) { return chosen[field] && item.page[field] !== chosen[field]; });
+        if (!item.node.hidden) shown++;
       });
       sections.forEach(function (section) {
         section.node.hidden = section.items.every(function (item) { return item.node.hidden; });
       });
+      status.textContent = !chosen.tier && !chosen.city && !chosen.service ? "" : shown ? shown + (shown === 1 ? " page" : " pages") : "No pages match these filters.";
+      status.hidden = !status.textContent;
     }
-    var cities = unique(pages, "city");
-    var services = unique(pages, "service");
-    if (cities.length > 1) root.appendChild((city = filter("All cities", cities, apply)));
-    if (services.length > 1) root.appendChild((service = filter("All services", services, apply)));
+    function addFilter(field, label, allLabel, options) {
+      if (options.length > 1) root.appendChild(pills(label, allLabel, options, function (value) { chosen[field] = value; apply(); }));
+    }
+    var named = function (value) { return [value, value]; };
+    addFilter("tier", "Page type", "All", GROUPS.filter(function (group) { return pages.some(function (page) { return page.tier === group[0]; }); }));
+    addFilter("city", "City", "All cities", unique(pages, "city").map(named));
+    addFilter("service", "Service", "All services", unique(pages, "service").map(named));
+    root.appendChild(status);
 
     GROUPS.forEach(function (group) {
       var matching = pages.filter(function (page) { return page.tier === group[0]; });

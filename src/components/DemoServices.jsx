@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { WidgetBrandAvatar } from './PartnerLogos';
+import { CallDemo } from './CallDemo';
 
 const fieldClass = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-[#2b5a7d] focus:outline-none focus:ring-1 focus:ring-[#2b5a7d]';
 const emailFieldClass = 'w-full min-h-10 rounded-lg border border-[#334155] bg-white px-3 py-2 text-[15px] text-[#111a3a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0b3c81]';
@@ -121,12 +122,13 @@ const demoOfficeHours = [
   ['Sunday', 'Closed'],
 ];
 
-function DemoContact() {
+function DemoContact({ call }) {
   const [callPreview, setCallPreview] = useState(false);
 
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <div className="rounded-[14px] border border-[#4f8aaa] bg-[#e8f2fb] p-4 text-center">
+      <CallDemo call={call} />
+      {!call.real && <><div className="rounded-[14px] border border-[#4f8aaa] bg-[#e8f2fb] p-4 text-center">
         <button
           type="button"
           onClick={() => setCallPreview(true)}
@@ -157,7 +159,7 @@ function DemoContact() {
         <p className="font-bold text-[#0b1d51]">Sample Office</p>
         <p>100 Example Avenue</p>
         <p>Sample City</p>
-      </address>
+      </address></>}
     </div>
   );
 }
@@ -397,7 +399,7 @@ function DemoWebForms({ view, onViewChange }) {
   );
 }
 
-export function DemoService({ service, webFormsView, onWebFormsViewChange }) {
+export function DemoService({ service, webFormsView, onWebFormsViewChange, call }) {
   if (service === 'join-web-forms') return <DemoWebForms view={webFormsView} onViewChange={onWebFormsViewChange} />;
   const details = services[service];
   const prominent = service === 'email-us' || service === 'contact-us' || service === 'pay-us';
@@ -409,7 +411,7 @@ export function DemoService({ service, webFormsView, onWebFormsViewChange }) {
         {details.description && <p className={prominent ? 'text-[15px] leading-[1.4] text-[#1f2937]' : 'text-sm text-gray-600'}>{details.description}</p>}
       </div>
       {service === 'email-us' && <DemoEmailForm />}
-      {service === 'contact-us' && <DemoContact />}
+      {service === 'contact-us' && <DemoContact call={call} />}
       {service === 'pay-us' && <DemoPayment />}
       {details.eventName && <DemoSchedule details={details} />}
     </section>

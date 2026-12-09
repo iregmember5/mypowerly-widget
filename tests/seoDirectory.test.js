@@ -46,10 +46,13 @@ test("renders crawlable links and drops unsafe ones", async () => {
 
 test("filtering hides links without removing them", async () => {
   const { mount } = await run(ok({ pages: [page("A", "https://x.test/a/", "One"), page("B", "https://x.test/b/", "Two")] }));
-  const [city] = mount.all("select");
-  city.value = "Two";
-  city.onchange();
+  const button = (label) => mount.all("button").find((node) => node.textContent === label);
+  button("Two").onclick();
   assert.deepEqual(mount.all("li").map((li) => li.hidden), [true, false]);
+  assert.equal(button("Two").getAttribute("aria-pressed"), "true");
+  assert.equal(button("All cities").getAttribute("aria-pressed"), "false");
+  button("All cities").onclick();
+  assert.deepEqual(mount.all("li").map((li) => li.hidden), [false, false]);
 });
 
 test("leaves the page alone when the feed fails", async () => {

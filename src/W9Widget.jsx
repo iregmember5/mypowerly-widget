@@ -4,6 +4,8 @@ import { WidgetBrandAvatar } from './components/PartnerLogos';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import W9QuickRequest from './components/W9QuickRequest';
 import { DemoAiChat, DemoService, DemoSupportPage } from './components/DemoServices';
+import { CallTimer } from './components/CallTimer';
+import { useCall } from './lib/useVoiceCall';
 import { readPublicTaxChoices, taxSelectionPayload, deliveryConfirmed, publicMessage, selectionUnavailable } from './lib/publicTaxForms';
 import { getEmbeddingOrigin } from './lib/embeddingOrigin';
 import { Notification, toast } from './components/Toast';
@@ -34,6 +36,7 @@ const W9Widget = () => {
   const [showServiceForm, setShowServiceForm] = useState(false);
   const [chatTab, setChatTab] = useState(null);
   const [contactView, setContactView] = useState(null);
+  const call = useCall();
   const [demoService, setDemoService] = useState(null);
   const [webFormsView, setWebFormsView] = useState(null);
   const [hasOpenedLiveChat, setHasOpenedLiveChat] = useState(false);
@@ -493,6 +496,16 @@ const W9Widget = () => {
     handleServiceSelect(service);
   };
 
+  const showCall = () => {
+    if (!isOpen) handleOpen();
+    setShowServiceForm(false);
+    setDemoService(null);
+    setWebFormsView(null);
+    resetChat();
+    setSelectedService('get-in-touch');
+    setContactView('call');
+  };
+
   const handleBackButton = () => {
     if (webFormsView) {
       setWebFormsView(null);
@@ -532,6 +545,17 @@ const W9Widget = () => {
     }}>
       {(!isOpen || canShowShortcuts) && (
         <div className="relative flex items-end gap-4" style={isOpen ? { position: 'absolute', right: 15, bottom: 15 } : undefined}>
+          {!isOpen && call.live && (
+            <button
+              type="button"
+              onClick={showCall}
+              aria-label="Return to your call"
+              className="pointer-events-auto absolute bottom-[78px] left-0 z-10 flex h-6 w-[70px] items-center justify-center gap-1 rounded-full bg-green-700 text-xs font-bold text-white shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-900"
+            >
+              <span aria-hidden="true">📞</span>
+              <CallTimer startedAt={call.startedAt} />
+            </button>
+          )}
           <button
             aria-label={isOpen ? 'Close widget' : 'Open widget — drag to move'}
             aria-expanded={isOpen}
@@ -825,6 +849,13 @@ const W9Widget = () => {
               ×
             </button>
           </div>
+          {call.live && contactView !== 'call' && (
+            <button type="button" onClick={showCall} className="flex min-h-9 shrink-0 items-center justify-center gap-2 bg-green-700 px-3 text-sm font-bold text-white hover:bg-green-800">
+              <span>{call.step === 'connecting' ? 'Connecting…' : 'On call'}</span>
+              <CallTimer startedAt={call.startedAt} />
+              <span className="underline">Return</span>
+            </button>
+          )}
           <div ref={contentRef} style={{ 
             flex: 1,
             overflowY: 'auto',
@@ -936,10 +967,12 @@ const W9Widget = () => {
                   <span className="block text-lg font-bold">Email Us</span>
                   <span className="mt-1 block text-sm">Send a message to the team.</span>
                 </button>
-                <button type="button" onClick={() => setContactView('call')} className="rounded-2xl border border-[#4f8aaa] bg-[#e8f2fb] p-5 text-left text-[#0b1d51]">
-                  <span className="block text-lg font-bold">Call Us</span>
-                  <span className="mt-1 block text-sm">Find our phone number and office hours.</span>
-                </button>
+                {(!call.real || call.enabled) && (
+                  <button type="button" onClick={() => setContactView('call')} className="rounded-2xl border border-[#4f8aaa] bg-[#e8f2fb] p-5 text-left text-[#0b1d51]">
+                    <span className="block text-lg font-bold">Call Us</span>
+                    <span className="mt-1 block text-sm">{call.real ? 'Talk to our assistant from your browser.' : 'Call from your browser or find our number.'}</span>
+                  </button>
+                )}
                 {[
                   ['help', 'Help', 'Find answers to common questions.'],
                   ['knowledge', 'Knowledge Base', 'Browse helpful articles.'],
@@ -1015,7 +1048,7 @@ const W9Widget = () => {
                 )}
               </div>
             ) : contactView === 'email' || contactView === 'call' ? (
-              <DemoService service={contactView === 'email' ? 'email-us' : 'contact-us'} />
+              <DemoService service={contactView === 'email' ? 'email-us' : 'contact-us'} call={call} />
             ) : contactView ? (
               <DemoSupportPage key={contactView} view={contactView} />
             ) : demoService ? (
