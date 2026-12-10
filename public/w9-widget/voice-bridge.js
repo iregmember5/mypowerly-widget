@@ -1,7 +1,7 @@
 /*
  * MyPowerly voice bridge. Runs in the CUSTOMER'S PAGE (loaded by widget.js), not in the widget iframe.
  * The backend only accepts anonymous calls whose browser Origin is the registered website, so every
- * voice request, the Turnstile check, the microphone and the audio socket live here. The iframe is
+ * voice request, the microphone and the audio socket live here. The iframe is
  * only the screen: it sends commands and receives status through postMessage.
  *
  * Visitor tokens and one-use tickets stay in this closure. They are never put in a URL, storage,
@@ -19,7 +19,6 @@
   var POLL_MS = 3000;
   var READY_TIMEOUT_MS = 25000;
   var DEAD = ['FAILED', 'CLEANUP_PENDING', 'CLEANING', 'CLEANED', 'CLEANUP_FAILED'];
-  var TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
   var WORKLET =
     'registerProcessor("voice-capture", class extends AudioWorkletProcessor {' +
     ' process(inputs) { var ch = inputs[0];' +
@@ -98,14 +97,19 @@
     }
 
     try { context.resume(); } catch (e) { /* ignore */ }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      close();
+      return Promise.reject({ name: 'InsecureContext', stage: 'mic' });
+    }
     return navigator.mediaDevices
       .getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+      .catch(function (error) { throw { name: (error && error.name) || 'Error', stage: 'mic' }; })
       .then(function (media) {
         stream = media;
         var url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
         return context.audioWorklet.addModule(url).then(
           function () { URL.revokeObjectURL(url); },
-          function (error) { URL.revokeObjectURL(url); throw error; }
+          function (error) { URL.revokeObjectURL(url); throw { name: (error && error.name) || 'Error', stage: 'audio' }; }
         );
       })
       .then(function () {
@@ -144,53 +148,6 @@
       });
   }
 
-  // ---------- Turnstile (runs in this page so the hostname is the customer's site) ----------
-
-  var turnstileLoad;
-  function loadTurnstile() {
-    if (window.turnstile) return Promise.resolve(window.turnstile);
-    if (!turnstileLoad) {
-      turnstileLoad = new Promise(function (resolve, reject) {
-        var script = document.createElement('script');
-        script.src = TURNSTILE_SRC;
-        script.async = true;
-        script.onload = function () { resolve(window.turnstile); };
-        script.onerror = function () { turnstileLoad = null; reject(new Failure('The security check could not load. Please try again.')); };
-        document.head.appendChild(script);
-      });
-    }
-    return turnstileLoad;
-  }
-
-  /** A fresh token for every attempt. The container only shows if Cloudflare needs the visitor to act. */
-  function getTurnstileToken(siteKey, action, siteId) {
-    return loadTurnstile().then(function (turnstile) {
-      return new Promise(function (resolve, reject) {
-        var holder = document.createElement('div');
-        holder.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;display:none';
-        document.body.appendChild(holder);
-        var id;
-        function done(error, token) {
-          try { turnstile.remove(id); } catch (e) { /* ignore */ }
-          holder.remove();
-          if (error) reject(new Failure(error)); else resolve(token);
-        }
-        id = turnstile.render(holder, {
-          sitekey: siteKey,
-          action: action,
-          cData: siteId,
-          appearance: 'interaction-only',
-          'before-interactive-callback': function () { holder.style.display = 'block'; },
-          'after-interactive-callback': function () { holder.style.display = 'none'; },
-          callback: function (token) { done(null, token); },
-          'error-callback': function () { done('The security check failed. Please try again.'); },
-          'expired-callback': function () { done('The security check expired. Please try again.'); },
-          'timeout-callback': function () { done('The security check timed out. Please try again.'); },
-        });
-      });
-    });
-  }
-
   // ---------- backend calls (JSON, no credentials, no Authorization header) ----------
 
   function request(base, method, path, body) {
@@ -225,6 +182,18 @@
     return 'We could not connect. Check your connection and try again.';
   }
 
+  /** Says what actually went wrong. Only the error name is logged, never audio or tokens. */
+  function micMessage(error) {
+    var name = (error && error.name) || 'Error';
+    if (typeof console !== 'undefined' && console.warn) console.warn('[MyPowerlyVoice] audio setup failed:', (error && error.stage) || 'unknown', name);
+    if (error && error.stage === 'audio') return 'Your browser could not start the call audio. Use an up-to-date Chrome, Edge, Firefox or Safari.';
+    if (name === 'NotAllowedError' || name === 'SecurityError') return 'Microphone access is blocked for this site. Click the lock icon in the address bar, allow the microphone, then try again.';
+    if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'No microphone was found. Plug one in or pick one in your system sound settings, then try again.';
+    if (name === 'NotReadableError' || name === 'AbortError') return 'Your microphone is busy or unavailable. Close other apps that use it, then try again.';
+    if (name === 'InsecureContext') return 'The microphone only works on a secure (HTTPS) page.';
+    return 'We could not start your microphone. Check your browser and system settings, then try again.';
+  }
+
   function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
   function uuid() {
     if (crypto.randomUUID) return crypto.randomUUID();
@@ -249,7 +218,7 @@
     var widgetOrigin = options.widgetOrigin;
     var bases = options.apiBases;
     var base = '';
-    var site = null; // { id, consentVersion, privacyUrl, turnstileKey, action }
+    var site = null; // { id, consentVersion, privacyUrl }
     var config = { enabled: false };
 
     var phase = 'idle';
@@ -324,10 +293,9 @@
                 id: data2.id,
                 consentVersion: data2.consent_version,
                 privacyUrl: data2.privacy_policy_url || '',
-                turnstileKey: data2.turnstile_site_key,
-                action: data2.turnstile_action || 'voice_call',
               };
-              config = { enabled: !!(site.turnstileKey && site.consentVersion), privacyUrl: site.privacyUrl, consentVersion: site.consentVersion };
+              // Calling needs the consent version the visitor agrees to.
+              config = { enabled: !!site.consentVersion, privacyUrl: site.privacyUrl, consentVersion: site.consentVersion };
             });
           })
           .catch(function () { /* stay hidden */ });
@@ -336,30 +304,26 @@
     }
 
     function createSession(contact, idempotencyKey) {
+      var body = {
+        site_id: site.id,
+        idempotency_key: idempotencyKey,
+        ai_consent: true,
+        consent_version: site.consentVersion,
+        contact: {
+          name: contact.name,
+          phone: contact.phone,
+          email: contact.email,
+          callback_permission: contact.callbackPermission === true,
+        },
+        source_page: window.location.origin + window.location.pathname,
+        landing_page: window.location.origin + '/',
+      };
       function attemptOnce() {
-        return getTurnstileToken(site.turnstileKey, site.action, site.id).then(function (token) {
-          var body = {
-            site_id: site.id,
-            idempotency_key: idempotencyKey,
-            turnstile_token: token,
-            ai_consent: true,
-            consent_version: site.consentVersion,
-            contact: {
-              name: contact.name,
-              phone: contact.phone,
-              email: contact.email,
-              callback_permission: contact.callbackPermission === true,
-            },
-            source_page: window.location.origin + window.location.pathname,
-            landing_page: window.location.origin + '/',
-          };
-          return request(base, 'POST', '/api/voice/public/sessions/', body);
-        });
+        return request(base, 'POST', '/api/voice/public/sessions/', body);
       }
-      // After an unknown network outcome, retry once with a FRESH token and the SAME key and payload.
+      // After an unknown network outcome, retry once with the SAME key and payload.
       return attemptOnce().catch(function (error) {
         if (error && error.status) throw error;
-        if (error instanceof Failure) throw error;
         return attemptOnce();
       });
     }
@@ -405,8 +369,9 @@
       setState('microphone');
 
       // Microphone first, straight from the visitor's click, so the browser allows audio.
-      openAudio()
-        .catch(function () { throw new Failure('We could not use your microphone. Allow microphone access in your browser, then try again.'); })
+      Promise.resolve()
+        .then(openAudio)
+        .catch(function (error) { throw new Failure(micMessage(error)); })
         .then(function (opened) {
           if (cancelled()) { opened.close(); return null; }
           audio = opened;
