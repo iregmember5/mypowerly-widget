@@ -27,7 +27,7 @@ function boot(validation, site) {
 }
 
 const registered = { registered: true, voice_calls_enabled: true, voice_site_id: 'site-1', widget_settings: {} };
-const siteConfig = { id: 'site-1', consent_version: 'v1', privacy_policy_url: 'https://abc.com/privacy', turnstile_site_key: 'key', turnstile_action: 'voice_call' };
+const siteConfig = { id: 'site-1', consent_version: 'v1', privacy_policy_url: 'https://abc.com/privacy' };
 const start = env => env.window.MyPowerlyVoice.start({ widgetId: 'ws-1', iframe: env.iframe, widgetOrigin: WIDGET, apiBases: ['https://api.example/v1'] });
 
 test('asks the backend with the customer page origin and reports calling as enabled', async () => {
