@@ -29,7 +29,7 @@ async function run(response) {
     querySelectorAll: () => [mount],
   };
   const fetch = async (url, options) => { requests.push({ url, options }); return response; };
-  vm.runInNewContext(source, { window: {}, document, fetch });
+  vm.runInNewContext(source, { window: {}, document, fetch, setTimeout: (run) => run() });
   await new Promise((resolve) => setImmediate(resolve));
   return { mount, requests };
 }
@@ -55,8 +55,15 @@ test("filtering hides links without removing them", async () => {
   assert.deepEqual(mount.all("li").map((li) => li.hidden), [false, false]);
 });
 
-test("leaves the page alone when the feed fails", async () => {
+test("shows a short message when the feed keeps failing", async () => {
   const { mount } = await run({ ok: false, status: 500 });
   assert.equal(mount.children.length, 0);
+  assert.match(mount.textContent, /could not be loaded/);
   assert.equal(mount.getAttribute("data-msd"), "failed");
+});
+
+test("uses the business name and hides links off the client domain", async () => {
+  const { mount } = await run(ok({ business_name: "Acme", domain: "x.test", pages: [page("A", "https://www.x.test/a/", "One"), page("B", "https://y.test/b/", "Two")] }));
+  assert.equal(mount.all("h2")[0].textContent, "Acme");
+  assert.deepEqual(mount.all("a").map((a) => a.href), ["https://www.x.test/a/"]);
 });
