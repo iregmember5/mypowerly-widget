@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 const iconPaths = {
   'email-us': 'M3 5h18v14H3zM3 6l9 7 9-7',
@@ -40,12 +40,38 @@ function ServiceIcon({ value }) {
 }
 export default function WidgetHome({ siteName, options, selectedService, onServiceChange, onContinue, scrollContainerRef }) {
   const [open, setOpen] = useState(false);
+  const [portalMenuOpen, setPortalMenuOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const wrapRef = useRef(null);
+  const portalMenuRef = useRef(null);
   const triggerRef = useRef(null);
+  const portalTriggerRef = useRef(null);
   const optionRefs = useRef([]);
   const items = options.filter(option => option.value);
   const selected = items.find(option => option.value === selectedService);
+
+  const closePortalMenu = useCallback(() => {
+    setPortalMenuOpen(false);
+  }, []);
+
+  useEffect(() => {
+    if (!portalMenuOpen) return;
+    const closeOnOutsideClick = event => {
+      if (portalMenuRef.current && !portalMenuRef.current.contains(event.target)) closePortalMenu();
+    };
+    const closeOnEscape = event => {
+      if (event.key === 'Escape') {
+        closePortalMenu();
+        portalTriggerRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [portalMenuOpen, closePortalMenu]);
 
   useEffect(() => {
     if (!open) return;
@@ -118,14 +144,81 @@ export default function WidgetHome({ siteName, options, selectedService, onServi
 
   return (
     <div className="flex flex-1 flex-col px-4 pb-4 pt-3 text-[#0b1d51]">
-      {/* Banner pill */}
-      <div className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/70 bg-gradient-to-r from-[#bcd6fb] via-[#d8e6fd] to-[#fde3b8] px-2.5 py-2 text-[clamp(10px,3.3vw,12px)] font-bold leading-tight tracking-tight text-[#0b1d51] shadow-sm">
-        <svg aria-hidden="true" className="shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="#f5b731">
-          <path d="M10 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Z" />
-          <path d="M19 14l.9 2.6L22.5 17.5l-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9L19 14Z" />
-        </svg>
-        <span>Get Instant W-9 &amp; 1099 Tax Forms with AI</span>
+      <div className="relative flex min-w-0 items-stretch gap-2">
+        <div className="flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full border border-white/70 bg-gradient-to-r from-[#bcd6fb] via-[#d8e6fd] to-[#fde3b8] px-2 py-2 text-[clamp(9px,2.8vw,11px)] font-bold leading-tight tracking-tight text-[#0b1d51] shadow-sm">
+          <svg aria-hidden="true" className="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="#f5b731">
+            <path d="M10 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Z" />
+            <path d="M19 14l.9 2.6L22.5 17.5l-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9L19 14Z" />
+          </svg>
+          <span>Instant W-9 &amp; 1099 with AI</span>
+        </div>
+        <div ref={portalMenuRef} className="flex shrink-0">
+          <button ref={portalTriggerRef} type="button" aria-expanded={portalMenuOpen} aria-controls="portal-login-menu" onClick={() => setPortalMenuOpen(isOpen => !isOpen)} className="flex items-center gap-1 rounded-full border border-[#0b1d51] bg-white px-3 py-2 text-[11px] font-bold leading-tight text-[#0b1d51] shadow-sm transition-colors hover:bg-[#e8f2fb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b3c81]">
+            Portal Login
+            <svg aria-hidden="true" className={'shrink-0 transition-transform duration-200 motion-reduce:transition-none ' + (portalMenuOpen ? 'rotate-180' : '')} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m7 10 5 5 5-5" />
+            </svg>
+          </button>
+          <div id="portal-login-menu" inert={!portalMenuOpen} className={'portal-menu absolute inset-x-0 top-full z-30 mt-2 rounded-xl border border-[#d5deed] bg-white p-3 text-left text-[#0b1d51] shadow-[0_12px_30px_rgba(11,29,81,0.18)] ' + (portalMenuOpen ? 'portal-menu-open' : 'portal-menu-closed')} aria-label="Portal login options">
+            <p className="portal-menu-heading px-1 pb-1 text-[11px] font-medium uppercase tracking-wide text-[#64748b]">Choose your portal</p>
+            <a href="https://midamericataxplanners.com/login" target="_blank" rel="noopener noreferrer" onClick={closePortalMenu} className="portal-menu-item flex min-h-[68px] items-center gap-3 rounded-lg px-1.5 py-2 transition-colors hover:bg-[#f5f8fd] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0b3c81]">
+              <span className="portal-menu-icon grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#eef4fd] text-[#0b1d51]">
+                <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20v-1.6a6.5 6.5 0 0 1 13 0V20"/></svg>
+              </span>
+              <span className="portal-menu-copy min-w-0 flex-1"><span className="portal-menu-title block text-sm font-bold">Client Portal</span><span className="portal-menu-description mt-0.5 block text-xs text-[#64748b]">Access your account and requests.</span></span>
+              <svg aria-hidden="true" className="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </a>
+            <div className="border-t border-[#e2e8f0]" />
+            <a href="https://vendorportalgo.com" target="_blank" rel="noopener noreferrer" onClick={closePortalMenu} className="portal-menu-item flex min-h-[68px] items-center gap-3 rounded-lg px-1.5 py-2 transition-colors hover:bg-[#f5f8fd] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0b3c81]">
+              <span className="portal-menu-icon grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#eef4fd] text-[#0b1d51]">
+                <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3.8h7l5 5V20a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 6 20V5.3a1.5 1.5 0 0 1 1-1.5Z"/><path d="M14 4v5h5m-9 6 2 2 4-4"/></svg>
+              </span>
+              <span className="portal-menu-copy min-w-0 flex-1"><span className="portal-menu-title block text-sm font-bold">Vendor Portal</span><span className="portal-menu-description mt-0.5 block text-xs text-[#64748b]">Manage your W-9 and compliance requests.</span></span>
+              <svg aria-hidden="true" className="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </a>
+            <div className="border-t border-[#e2e8f0]" />
+            <p className="portal-menu-heading px-1 pb-1 pt-3 text-[11px] font-medium uppercase tracking-wide text-[#64748b]">For the firm&apos;s team</p>
+            <a href="https://mypowerly.com/sign-in" target="_blank" rel="noopener noreferrer" onClick={closePortalMenu} className="portal-menu-item flex min-h-[62px] items-center gap-3 rounded-lg px-1.5 py-2 transition-colors hover:bg-[#f5f8fd] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0b3c81]">
+              <span className="portal-menu-icon grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#eef4fd] text-[#0b1d51]">
+                <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 19 6v5c0 4.7-3 8.2-7 10-4-1.8-7-5.3-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+              </span>
+              <span className="portal-menu-copy min-w-0 flex-1"><span className="portal-menu-title block text-sm font-bold">Firm &amp; Staff Login</span><span className="portal-menu-description mt-0.5 block text-xs text-[#64748b]">Manage your workspace in MyPowerly.</span></span>
+              <svg aria-hidden="true" className="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </a>
+          </div>
+        </div>
       </div>
+
+      <style>{`
+        .portal-menu {
+          transform-origin: top right;
+          transition: opacity 150ms ease-in, transform 150ms ease-in, visibility 0s linear 150ms;
+        }
+        .portal-menu-open {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+          visibility: visible;
+          transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .portal-menu-closed {
+          opacity: 0;
+          transform: translateY(-6px) scale(.985);
+          visibility: hidden;
+          pointer-events: none;
+        }
+        #portal-login-menu .portal-menu-heading,
+        #portal-login-menu .portal-menu-description { color: #64748b !important; }
+        #portal-login-menu .portal-menu-item,
+        #portal-login-menu .portal-menu-copy,
+        #portal-login-menu .portal-menu-title { color: #0b1d51 !important; }
+        #portal-login-menu .portal-menu-icon { display: grid !important; color: #0b1d51 !important; background-color: #eef4fd !important; }
+        #portal-login-menu .portal-menu-icon svg { display: block !important; color: #0b1d51 !important; stroke: #0b1d51 !important; }
+        @media (prefers-reduced-motion: reduce) {
+          .portal-menu-open { transition: opacity 100ms ease-out; }
+          .portal-menu-closed { transition: opacity 100ms ease-in, visibility 0s linear 100ms; }
+          .portal-menu-open, .portal-menu-closed { transform: none; }
+        }
+      `}</style>
 
       {/* Welcome */}
       <div className="mt-4 flex min-w-0 items-center gap-3">
