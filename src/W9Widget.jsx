@@ -8,8 +8,9 @@ import { CallTimer } from './components/CallTimer';
 import { useCall } from './lib/useVoiceCall';
 import { readPublicTaxChoices, taxSelectionPayload, deliveryConfirmed, publicMessage, selectionUnavailable } from './lib/publicTaxForms';
 import { getEmbeddingOrigin } from './lib/embeddingOrigin';
-import { readContactForm, readDevContactForm } from './lib/contactForms';
+import { readContactForm, readDevContactForm, readLauncherImages } from './lib/contactForms';
 import ContactQr from './components/ContactQr';
+import { readAppearance, shade, DEFAULT_APPEARANCE } from './lib/appearance';
 import { Notification, toast } from './components/Toast';
 
 class PublicWidgetError extends Error {}
@@ -41,6 +42,8 @@ const W9Widget = () => {
   const call = useCall();
   const [demoService, setDemoService] = useState(null);
   const [contactForm, setContactForm] = useState(null);
+  const [appearance, setAppearance] = useState(DEFAULT_APPEARANCE);
+  const [launcherImages, setLauncherImages] = useState({ parrot: '', egg: '' });
   const [webFormsView, setWebFormsView] = useState(null);
   const [hasOpenedLiveChat, setHasOpenedLiveChat] = useState(false);
   const [iframeLoading, setIframeLoading] = useState(true);
@@ -188,8 +191,10 @@ const W9Widget = () => {
       liveChat: settings.live_chat_enabled
     });
     setChatWidgetUrl(settings.live_chat_url || null);
+    setLauncherImages(readLauncherImages(settings));
+    setAppearance(readAppearance(settings));
     setContactForm(readContactForm(settings) || readDevContactForm(window.location.search, window.location.hostname));
-    setFooterContent(readFooterContent(settings));
+    setFooterContent(readFooterContent(settings, readAppearance(settings)));
   }, []);
 
   useEffect(() => { 
@@ -597,7 +602,17 @@ const W9Widget = () => {
             onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.08)'}
             onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
           >
-            <img draggable={false} src="/parrot.gif" alt="Chat" style={{ width: '70px', height: '70px', position: 'relative', zIndex: 1, transform: 'translateY(-5px) scale(1.85)' }} />
+            {launcherImages.parrot ? (
+              <img
+                draggable={false}
+                src={launcherImages.parrot}
+                alt="Chat"
+                onError={() => setLauncherImages(images => ({ ...images, parrot: '' }))}
+                style={{ width: '70px', height: '70px', objectFit: 'contain', position: 'relative', zIndex: 1 }}
+              />
+            ) : (
+              <img draggable={false} src="/parrot.gif" alt="Chat" style={{ width: '70px', height: '70px', position: 'relative', zIndex: 1, transform: 'translateY(-5px) scale(1.85)' }} />
+            )}
             <style>{`
               @keyframes shortcut-pop {
                 from { opacity: 0; transform: translateY(var(--shortcut-rise)) scale(0.55); }
@@ -617,7 +632,7 @@ const W9Widget = () => {
               .widget-egg-button[aria-expanded="true"] .shell-piece { transform: var(--land); }
               .hatch-bird { display: none; }
               @media (prefers-reduced-motion: no-preference) {
-                .widget-egg-button[aria-expanded="false"] svg { animation: egg-bob 2.3s ease-in-out infinite; }
+                .widget-egg-button[aria-expanded="false"] svg, .widget-egg-button[aria-expanded="false"] .custom-egg { animation: egg-bob 2.3s ease-in-out infinite; }
                 @keyframes egg-bob { 50% { transform: translateY(-4px) rotate(-3deg); } }
                 .widget-egg-button[data-reforming="true"] .shell-piece { visibility: visible; }
                 .widget-egg-button[data-reforming="true"] .whole-egg { visibility: hidden; animation: restore-shell 420ms step-end forwards; }
@@ -694,6 +709,16 @@ const W9Widget = () => {
                   setShortcutsOpen(open => !open);
                 }}
               >
+                {launcherImages.egg ? (
+                  <img
+                    className="custom-egg"
+                    draggable={false}
+                    src={launcherImages.egg}
+                    alt=""
+                    onError={() => setLauncherImages(images => ({ ...images, egg: '' }))}
+                    style={{ width: 52, height: 52, objectFit: 'contain', filter: 'drop-shadow(0 3px 4px rgba(6,21,60,.25))' }}
+                  />
+                ) : (
                 <svg aria-hidden="true" width="52" height="52" viewBox="0 0 56 60" fill="none" style={{ overflow: 'visible', filter: 'drop-shadow(0 3px 4px rgba(6,21,60,.25))' }}>
                   <defs>
                     <radialGradient id="egg-gold" cx="33%" cy="24%" r="85%">
@@ -716,6 +741,7 @@ const W9Widget = () => {
                     <path d="M13.8 26.5l.6-1.6" stroke="#fff6d8" strokeWidth="1.8" strokeLinecap="round" />
                   </g>
                 </svg>
+                )}
               </button>
               {shortcutMenuMounted && (
                 <div
@@ -805,7 +831,7 @@ const W9Widget = () => {
           transition: 'height 0.3s ease'
         }}>
           <div style={{
-            background: 'linear-gradient(100deg, #06153c, #071f52)',
+            background: appearance.primaryColor ? `linear-gradient(100deg, ${shade(appearance.primaryColor, 0.35)}, ${appearance.primaryColor})` : 'linear-gradient(100deg, #06153c, #071f52)',
             color: 'white',
             padding: '12px 16px',
             display: 'flex',
@@ -816,7 +842,7 @@ const W9Widget = () => {
             flexShrink: 0
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
-              {!showServiceForm && !contactView && !demoService && <WidgetBrandAvatar className="h-10 w-10 p-1" />}
+              {!showServiceForm && !contactView && !demoService && <WidgetBrandAvatar className="h-10 w-10 p-1" src={appearance.headerLogo} />}
               {(showServiceForm || contactView || demoService) && (
                 <button
                   type="button"
@@ -1066,6 +1092,7 @@ const W9Widget = () => {
             ) : !showServiceForm ? (
               <WidgetHome
                 siteName={siteName}
+                appearance={appearance}
                 options={dropdownOptions}
                 selectedService={selectedService}
                 onServiceChange={value => { setSelectedService(value); setW9SentTo(''); }}

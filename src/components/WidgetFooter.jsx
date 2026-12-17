@@ -45,14 +45,27 @@ function SocialIcon({ label }) {
   return null;
 }
 
-export function readFooterContent(settings) {
+const httpsUrl = (value) => (typeof value === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(value.trim()) ? value.trim() : '');
+
+export function readFooterContent(settings, appearance = {}) {
+  // The owner's own partner logos replace the sample ones when they set any.
+  const custom = Array.isArray(appearance.partnerLogos) ? appearance.partnerLogos : [];
+  const logos = custom.length
+    ? custom
+    : [
+        { kind: 'midAmerica', altText: 'Mid America Tax Planners' },
+        { kind: 'insurance', altText: 'My Insurance Broker' },
+        { kind: 'bond', altText: 'My Bond Broker' },
+      ];
+  // Social links saved in the footer settings replace the sample icons.
+  const saved = [
+    ['Facebook', settings?.footer_facebook],
+    ['YouTube', settings?.footer_youtube],
+    ['LinkedIn', settings?.footer_linkedin],
+  ].map(([label, url]) => ({ label, url: httpsUrl(url) })).filter((link) => link.url);
   return {
-    logos: [
-      { kind: 'midAmerica', altText: 'Mid America Tax Planners' },
-      { kind: 'insurance', altText: 'My Insurance Broker' },
-      { kind: 'bond', altText: 'My Bond Broker' },
-    ],
-    links: ['Facebook', 'Instagram', 'YouTube', 'LinkedIn'].map((label) => ({ label })),
+    logos,
+    links: saved.length ? saved : ['Facebook', 'Instagram', 'YouTube', 'LinkedIn'].map((label) => ({ label })),
     poweredBy: readEffectivePoweredBy(settings),
   };
 }
@@ -82,9 +95,15 @@ export default function WidgetFooter({ content }) {
       <div className="flex min-h-10 items-center justify-center px-3 py-2">
         <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-2.5 gap-y-1">
           {links.map((link) => (
-            <span key={link.label} role="img" title={link.label} aria-label={link.label + ' sample logo'} className="inline-flex h-6 w-6 items-center justify-center">
-              <SocialIcon label={link.label} />
-            </span>
+            link.url ? (
+              <a key={link.label} href={link.url} target="_blank" rel="noopener noreferrer" title={link.label} aria-label={link.label} className="inline-flex h-6 w-6 items-center justify-center">
+                <SocialIcon label={link.label} />
+              </a>
+            ) : (
+              <span key={link.label} role="img" title={link.label} aria-label={link.label + ' sample logo'} className="inline-flex h-6 w-6 items-center justify-center">
+                <SocialIcon label={link.label} />
+              </span>
+            )
           ))}
         </div>
       </div>

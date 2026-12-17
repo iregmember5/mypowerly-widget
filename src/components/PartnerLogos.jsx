@@ -3,9 +3,9 @@ const font = "'Poppins', Arial, sans-serif";
 const midAmericaLogoUrl = '/mid-america-logo.svg';
 const midAmericaMarkUrl = '/mid-america-mark.svg';
 
-export const WidgetBrandAvatar = ({ className = '' }) => (
+export const WidgetBrandAvatar = ({ className = '', src = '' }) => (
   <span aria-hidden="true" className={'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-white ' + className}>
-    <img src={midAmericaMarkUrl} alt="" className="h-full w-full object-contain" />
+    <img src={src || midAmericaMarkUrl} alt="" className="h-full w-full object-contain" onError={event => { if (src && !event.currentTarget.dataset.fallback) { event.currentTarget.dataset.fallback = '1'; event.currentTarget.src = midAmericaMarkUrl; } }} />
   </span>
 );
 

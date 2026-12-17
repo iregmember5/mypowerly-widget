@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { shade } from '../lib/appearance';
 
 const iconPaths = {
   'email-us': 'M3 5h18v14H3zM3 6l9 7 9-7',
@@ -39,7 +40,7 @@ function ServiceIcon({ value }) {
   }
   return <svg {...common}><path d={iconPaths[value] || iconPaths['email-us']} /></svg>;
 }
-export default function WidgetHome({ siteName, options, selectedService, onServiceChange, onContinue, scrollContainerRef }) {
+export default function WidgetHome({ siteName, appearance = {}, options, selectedService, onServiceChange, onContinue, scrollContainerRef }) {
   const [open, setOpen] = useState(false);
   const [portalMenuOpen, setPortalMenuOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -146,13 +147,13 @@ export default function WidgetHome({ siteName, options, selectedService, onServi
   return (
     <div className="flex flex-1 flex-col px-4 pb-4 pt-3 text-[#0b1d51]">
       <div className="relative flex min-w-0 items-stretch gap-2">
-        <div className="flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full border border-white/70 bg-gradient-to-r from-[#bcd6fb] via-[#d8e6fd] to-[#fde3b8] px-2 py-2 text-[clamp(9px,2.8vw,11px)] font-bold leading-tight tracking-tight text-[#0b1d51] shadow-sm">
+        {appearance.showBadge !== false && <div className="flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full border border-white/70 bg-gradient-to-r from-[#bcd6fb] via-[#d8e6fd] to-[#fde3b8] px-2 py-2 text-[clamp(9px,2.8vw,11px)] font-bold leading-tight tracking-tight text-[#0b1d51] shadow-sm">
           <svg aria-hidden="true" className="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="#f5b731">
             <path d="M10 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Z" />
             <path d="M19 14l.9 2.6L22.5 17.5l-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9L19 14Z" />
           </svg>
-          <span>Instant W-9 &amp; 1099 with AI</span>
-        </div>
+          <span>{appearance.badgeText || 'Instant W-9 & 1099 with AI'}</span>
+        </div>}
         <div ref={portalMenuRef} className="flex shrink-0">
           <button ref={portalTriggerRef} type="button" aria-expanded={portalMenuOpen} aria-controls="portal-login-menu" onClick={() => setPortalMenuOpen(isOpen => !isOpen)} className="flex items-center gap-1 rounded-full border border-[#0b1d51] bg-white px-3 py-2 text-[11px] font-bold leading-tight text-[#0b1d51] shadow-sm transition-colors hover:bg-[#e8f2fb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b3c81]">
             Portal Login
@@ -223,6 +224,16 @@ export default function WidgetHome({ siteName, options, selectedService, onServi
 
       {/* Welcome */}
       <div className="mt-4 flex min-w-0 items-center gap-3">
+        {appearance.welcomeImage ? (
+          <img
+            src={appearance.welcomeImage}
+            alt=""
+            width="84"
+            height="80"
+            className="h-[80px] w-[84px] shrink-0 object-contain"
+            onError={event => { event.currentTarget.style.display = 'none'; }}
+          />
+        ) : (
         <svg aria-hidden="true" className="shrink-0" width="84" height="80" viewBox="0 0 84 80" fill="none">
           <ellipse cx="42" cy="48" rx="38" ry="28" fill="#dbe9fb" />
           {/* W-9 clipboard */}
@@ -244,12 +255,13 @@ export default function WidgetHome({ siteName, options, selectedService, onServi
           <rect x="30" y="58" width="32" height="16" rx="8" fill="#0b1d51" />
           <text x="46" y="69.5" textAnchor="middle" fontSize="9" fontWeight="800" fill="#fff" fontFamily="system-ui, sans-serif">AI ✦</text>
         </svg>
+        )}
         <div className="min-w-0">
           <h2 className="text-[15px] font-extrabold leading-tight text-[#0b1d51]">
-            Welcome to {siteName}
+            {appearance.welcomeTitle || `Welcome to ${siteName}`}
           </h2>
           <p className="mt-1 text-[12.5px] leading-snug text-slate-700">
-            Select a service below. We're here to help 24x7.
+            {appearance.welcomeText || "Select a service below. We're here to help 24x7."}
           </p>
         </div>
       </div>
@@ -257,7 +269,7 @@ export default function WidgetHome({ siteName, options, selectedService, onServi
       {/* Select */}
       <div className="my-auto">
         <span id="widget-service-label" className="mb-3 block text-[24px] font-extrabold leading-tight tracking-tight text-[#0b1d51]">
-          Select a service
+          {appearance.serviceLabel || 'Select a service'}
         </span>
         <div ref={wrapRef} className="relative">
           <button
@@ -311,10 +323,10 @@ export default function WidgetHome({ siteName, options, selectedService, onServi
         <button
           type="button"
           onClick={onContinue}
-          style={{ background: 'linear-gradient(100deg, #06123f 0%, #06408e 42%, #008cff 100%)' }}
+          style={{ background: appearance.primaryColor ? `linear-gradient(100deg, ${shade(appearance.primaryColor, 0.45)} 0%, ${appearance.primaryColor} 45%, ${appearance.accentColor || appearance.primaryColor} 100%)` : 'linear-gradient(100deg, #06123f 0%, #06408e 42%, #008cff 100%)' }}
           className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full px-4 text-[18px] font-bold text-white shadow-md transition hover:brightness-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0875e8]"
         >
-          Continue
+          {appearance.continueLabel || 'Continue'}
           <svg aria-hidden="true" width="26" height="16" viewBox="0 0 26 16" fill="none" stroke="#f5a623" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
             <path d="M2 8h20M16 2l6 6-6 6" />
           </svg>
