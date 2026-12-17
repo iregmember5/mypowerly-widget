@@ -8,6 +8,8 @@ import { CallTimer } from './components/CallTimer';
 import { useCall } from './lib/useVoiceCall';
 import { readPublicTaxChoices, taxSelectionPayload, deliveryConfirmed, publicMessage, selectionUnavailable } from './lib/publicTaxForms';
 import { getEmbeddingOrigin } from './lib/embeddingOrigin';
+import { readContactForm, readDevContactForm } from './lib/contactForms';
+import ContactQr from './components/ContactQr';
 import { Notification, toast } from './components/Toast';
 
 class PublicWidgetError extends Error {}
@@ -38,6 +40,7 @@ const W9Widget = () => {
   const [contactView, setContactView] = useState(null);
   const call = useCall();
   const [demoService, setDemoService] = useState(null);
+  const [contactForm, setContactForm] = useState(null);
   const [webFormsView, setWebFormsView] = useState(null);
   const [hasOpenedLiveChat, setHasOpenedLiveChat] = useState(false);
   const [iframeLoading, setIframeLoading] = useState(true);
@@ -134,7 +137,11 @@ const W9Widget = () => {
     { value: 'join-web-forms', label: 'Join / Web Forms' },
   ];
   const shortcutOptions = serviceOptions.filter(option => option.value);
-  const dropdownOptions = serviceOptions.filter(option => option.value !== 'w9-request' || w9ChaserEnabled);
+  const dropdownOptions = [
+    ...serviceOptions.filter(option => option.value !== 'w9-request' || w9ChaserEnabled),
+    // Only offered when the owner picked a QR contact form in the widget settings.
+    ...(contactForm ? [{ value: 'share-contact', label: contactForm.title }] : []),
+  ];
 
   const urlParams = new URLSearchParams(window.location.search);
   const widgetId = urlParams.get('id');
@@ -181,6 +188,7 @@ const W9Widget = () => {
       liveChat: settings.live_chat_enabled
     });
     setChatWidgetUrl(settings.live_chat_url || null);
+    setContactForm(readContactForm(settings) || readDevContactForm(window.location.search, window.location.hostname));
     setFooterContent(readFooterContent(settings));
   }, []);
 
@@ -477,7 +485,7 @@ const W9Widget = () => {
   const activeService = showServiceForm ? 'w9-request' : contactView ? 'get-in-touch' : demoService;
   const supportTitles = { chat: 'Chat', email: 'Email Us', call: 'Call Us', help: 'Help', knowledge: 'Knowledge Base', letter: 'Request a Letter', issue: 'Report an Issue / Bug', location: 'Google Map / Location', survey: 'Survey', newsletter: 'Subscribe to Newsletter' };
   const webFormsTitles = { waitlist: 'Join Waitlist', signature: 'eSignature Forms', intake: 'Client Intake and Interview' };
-  const headerTitle = webFormsView ? webFormsTitles[webFormsView] : contactView && contactView !== 'choose' ? supportTitles[contactView] : activeService ? shortcutOptions.find(option => option.value === activeService)?.label || 'Chat' : siteDomain || siteName;
+  const headerTitle = webFormsView ? webFormsTitles[webFormsView] : contactView && contactView !== 'choose' ? supportTitles[contactView] : activeService ? (activeService === 'share-contact' ? contactForm?.title : shortcutOptions.find(option => option.value === activeService)?.label) || 'Chat' : siteDomain || siteName;
 
   const showShortcutTooltip = (button, label) => {
     const rect = button.getBoundingClientRect();
@@ -1051,6 +1059,8 @@ const W9Widget = () => {
               <DemoService service={contactView === 'email' ? 'email-us' : 'contact-us'} call={call} />
             ) : contactView ? (
               <DemoSupportPage key={contactView} view={contactView} />
+            ) : demoService === 'share-contact' && contactForm ? (
+              <ContactQr key="share-contact" form={contactForm} apiBaseUrl={apiBaseUrl} />
             ) : demoService ? (
               <DemoService key={demoService} service={demoService} webFormsView={webFormsView} onWebFormsViewChange={view => { setWebFormsView(view); contentRef.current?.scrollTo({ top: 0 }); }} />
             ) : !showServiceForm ? (

@@ -7,6 +7,7 @@ const iconPaths = {
   'get-in-touch': 'M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.6-4.1A8.5 8.5 0 1 1 21 11.5Z',
   blogs: 'M3 4h15v14a2 2 0 0 0 2 2H5a2 2 0 0 1-2-2V4Zm15 4h3v10a2 2 0 0 1-2 2M6.5 7.5h8v4h-8zM6.5 14.5h8M6.5 17.5h8',
   'join-web-forms': 'M4 4h16v16H4zM8 9h8m-8 4h8m-8 4h5m11-11v6m-3-3h6',
+  'share-contact': 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm11-1v6m-3-3h6',
 };
 
 function ServiceIcon({ value }) {
