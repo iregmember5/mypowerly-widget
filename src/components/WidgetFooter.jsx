@@ -79,7 +79,7 @@ export default function WidgetFooter({ content }) {
             const LogoComponent = partnerLogoComponents[logo.kind];
             const image = LogoComponent
               ? <LogoComponent height={logo.kind === 'midAmerica' ? 32 : 24} />
-              : <img src={logo.imageUrl} alt={logo.altText} className="mx-auto h-8 max-w-full object-contain sm:h-9" />;
+              : <img src={logo.imageUrl} alt={logo.altText} onError={(event) => { event.currentTarget.style.display = 'none'; }} className="mx-auto h-8 max-w-full object-contain sm:h-9" />;
             return (
               <div key={index} className="flex min-w-0 flex-1 items-center justify-center px-1.5 first:pl-0 last:pr-0 [&:not(:last-child)]:border-r [&:not(:last-child)]:border-[#6686a8]">
                 {logo.linkUrl ? (
