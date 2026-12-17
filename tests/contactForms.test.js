@@ -30,3 +30,15 @@ test('dev preview works only on localhost with dev=true', () => {
   assert.equal(readDevContactForm(`?dev=true&qrForm=${id}`, 'example.com'), null);
   assert.equal(readDevContactForm(`?qrForm=${id}`, 'localhost'), null);
 });
+
+import { readLauncherImages } from '../src/lib/contactForms.js';
+
+test('launcher images accept https links only', () => {
+  assert.deepEqual(readLauncherImages({}), { parrot: '', egg: '' });
+  assert.deepEqual(
+    readLauncherImages({ widget_image_url: 'https://mypowerly.com/media/a.png', widget_side_hero_image_url: 'http://x.com/e.png' }),
+    { parrot: 'https://mypowerly.com/media/a.png', egg: '' }
+  );
+  assert.equal(readLauncherImages({ widget_image_url: 'javascript:alert(1)' }).parrot, '');
+  assert.equal(readLauncherImages({ widget_side_hero_image_url: 'https://x.com/a b.png' }).egg, '');
+});

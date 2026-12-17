@@ -34,3 +34,13 @@ export function readDevContactForm(search, hostname) {
   const id = params.get('qrForm');
   return id ? readContactForm({ qr_form_ids: [id] }) : null;
 }
+
+// Custom launcher images (parrot and egg) from the public widget settings.
+// Only https links are used; an empty value means the default image.
+export function readLauncherImages(settings) {
+  const pick = value => (typeof value === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(value.trim()) ? value.trim() : '');
+  return {
+    parrot: pick(settings?.widget_image_url),
+    egg: pick(settings?.widget_side_hero_image_url),
+  };
+}
