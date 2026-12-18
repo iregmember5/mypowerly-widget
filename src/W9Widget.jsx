@@ -9,6 +9,7 @@ import { useCall } from './lib/useVoiceCall';
 import { readPublicTaxChoices, taxSelectionPayload, deliveryConfirmed, publicMessage, selectionUnavailable } from './lib/publicTaxForms';
 import { getEmbeddingOrigin } from './lib/embeddingOrigin';
 import { readContactForm, readDevContactForm, readLauncherImages } from './lib/contactForms';
+import { readPayUsWidget, readDevPayUsWidget } from './lib/payUs';
 import ContactQr from './components/ContactQr';
 import { readAppearance, shade, DEFAULT_APPEARANCE } from './lib/appearance';
 import { Notification, toast } from './components/Toast';
@@ -42,6 +43,7 @@ const W9Widget = () => {
   const call = useCall();
   const [demoService, setDemoService] = useState(null);
   const [contactForm, setContactForm] = useState(null);
+  const [payWidget, setPayWidget] = useState(null);
   const [appearance, setAppearance] = useState(DEFAULT_APPEARANCE);
   const [launcherImages, setLauncherImages] = useState({ parrot: '', egg: '' });
   const [webFormsView, setWebFormsView] = useState(null);
@@ -194,6 +196,7 @@ const W9Widget = () => {
     setLauncherImages(readLauncherImages(settings));
     setAppearance(readAppearance(settings));
     setContactForm(readContactForm(settings) || readDevContactForm(window.location.search, window.location.hostname));
+    setPayWidget(readPayUsWidget(settings) || readDevPayUsWidget(window.location.search, window.location.hostname));
     setFooterContent(readFooterContent(settings, readAppearance(settings)));
   }, []);
 
@@ -490,7 +493,7 @@ const W9Widget = () => {
   const activeService = showServiceForm ? 'w9-request' : contactView ? 'get-in-touch' : demoService;
   const supportTitles = { chat: 'Chat', email: 'Email Us', call: 'Call Us', help: 'Help', knowledge: 'Knowledge Base', letter: 'Request a Letter', issue: 'Report an Issue / Bug', location: 'Google Map / Location', survey: 'Survey', newsletter: 'Subscribe to Newsletter' };
   const webFormsTitles = { waitlist: 'Join Waitlist', signature: 'eSignature Forms', intake: 'Client Intake and Interview' };
-  const headerTitle = webFormsView ? webFormsTitles[webFormsView] : contactView && contactView !== 'choose' ? supportTitles[contactView] : activeService ? (activeService === 'share-contact' ? contactForm?.title : shortcutOptions.find(option => option.value === activeService)?.label) || 'Chat' : siteDomain || siteName;
+  const headerTitle = webFormsView ? webFormsTitles[webFormsView] : contactView && contactView !== 'choose' ? supportTitles[contactView] : activeService ? (activeService === 'share-contact' ? contactForm?.title : shortcutOptions.find(option => option.value === activeService)?.label) || 'Chat' : appearance.headerTitle || siteDomain || siteName;
 
   const showShortcutTooltip = (button, label) => {
     const rect = button.getBoundingClientRect();
@@ -1088,7 +1091,7 @@ const W9Widget = () => {
             ) : demoService === 'share-contact' && contactForm ? (
               <ContactQr key="share-contact" form={contactForm} apiBaseUrl={apiBaseUrl} />
             ) : demoService ? (
-              <DemoService key={demoService} service={demoService} webFormsView={webFormsView} onWebFormsViewChange={view => { setWebFormsView(view); contentRef.current?.scrollTo({ top: 0 }); }} />
+              <DemoService key={demoService} service={demoService} payWidget={payWidget} webFormsView={webFormsView} onWebFormsViewChange={view => { setWebFormsView(view); contentRef.current?.scrollTo({ top: 0 }); }} />
             ) : !showServiceForm ? (
               <WidgetHome
                 siteName={siteName}

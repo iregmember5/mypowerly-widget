@@ -10,7 +10,7 @@ const color = value => (typeof value === 'string' && HEX.test(value.trim()) ? va
 const url = value => (typeof value === 'string' && HTTPS_URL.test(value.trim()) && value.trim().length <= 500 ? value.trim() : '');
 
 export const DEFAULT_APPEARANCE = Object.freeze({
-  headerLogo: '', primaryColor: '', accentColor: '',
+  headerLogo: '', headerTitle: '', primaryColor: '', accentColor: '',
   welcomeTitle: '', welcomeText: '', welcomeImage: '',
   badgeText: '', showBadge: true,
   serviceLabel: '', continueLabel: '',
@@ -30,6 +30,7 @@ export function readAppearance(settings) {
   const logos = Array.isArray(raw.partner_logos) ? raw.partner_logos : [];
   return {
     headerLogo: url(raw.header_logo_url),
+    headerTitle: text(raw.header_title, 60),
     primaryColor: color(raw.primary_color),
     accentColor: color(raw.accent_color),
     welcomeTitle: text(raw.welcome_title, 80),
