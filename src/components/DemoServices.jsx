@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { WidgetBrandAvatar } from './PartnerLogos';
 import { CallDemo } from './CallDemo';
+import PayUsCheckout from './PayUsCheckout';
 
 const fieldClass = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-[#2b5a7d] focus:outline-none focus:ring-1 focus:ring-[#2b5a7d]';
 const emailFieldClass = 'w-full min-h-10 rounded-lg border border-[#334155] bg-white px-3 py-2 text-[15px] text-[#111a3a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0b3c81]';
@@ -399,20 +400,20 @@ function DemoWebForms({ view, onViewChange }) {
   );
 }
 
-export function DemoService({ service, webFormsView, onWebFormsViewChange, call }) {
+export function DemoService({ service, webFormsView, onWebFormsViewChange, call, payWidget }) {
   if (service === 'join-web-forms') return <DemoWebForms view={webFormsView} onViewChange={onWebFormsViewChange} />;
   const details = services[service];
   const prominent = service === 'email-us' || service === 'contact-us' || service === 'pay-us';
   return (
     <section aria-labelledby="demo-service-title" className={'flex flex-1 flex-col gap-4 ' + (prominent ? 'p-0' : 'p-2')}>
-      <div className="space-y-1">
+      <div className={'space-y-1' + (service === 'pay-us' && payWidget ? ' sr-only' : '')}>
         {!prominent && <p className="text-xs font-semibold text-gray-500">Demo</p>}
         <h2 id="demo-service-title" className={prominent ? 'text-[29px] font-bold leading-[1.16] text-[#111a3a]' : 'text-xl font-semibold text-[#2b5a7d]'}>{details.title}</h2>
-        {details.description && <p className={prominent ? 'text-[15px] leading-[1.4] text-[#1f2937]' : 'text-sm text-gray-600'}>{details.description}</p>}
+        {details.description && !(service === 'pay-us' && payWidget) && <p className={prominent ? 'text-[15px] leading-[1.4] text-[#1f2937]' : 'text-sm text-gray-600'}>{details.description}</p>}
       </div>
       {service === 'email-us' && <DemoEmailForm />}
       {service === 'contact-us' && <DemoContact call={call} />}
-      {service === 'pay-us' && <DemoPayment />}
+      {service === 'pay-us' && (payWidget ? <PayUsCheckout widget={payWidget} /> : <DemoPayment />)}
       {details.eventName && <DemoSchedule details={details} />}
     </section>
   );

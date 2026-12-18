@@ -9,11 +9,12 @@ test('no appearance means defaults', () => {
 
 test('valid values are kept and trimmed', () => {
   const a = readAppearance({ widget_appearance: {
-    header_logo_url: 'https://cdn.example.com/logo.png', welcome_title: '  Welcome   Jennifer ',
+    header_logo_url: 'https://cdn.example.com/logo.png', welcome_title: '  Welcome   Jennifer ', header_title: '  Jennifer   Rene ',
     primary_color: '#0A3FA8', continue_label: 'Go', show_badge: false,
   } });
   assert.equal(a.headerLogo, 'https://cdn.example.com/logo.png');
   assert.equal(a.welcomeTitle, 'Welcome Jennifer');
+  assert.equal(a.headerTitle, 'Jennifer Rene');
   assert.equal(a.primaryColor, '#0a3fa8');
   assert.equal(a.showBadge, false);
 });
