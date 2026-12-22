@@ -35,8 +35,8 @@ export function useCall() {
 
 function useVoiceCall(active) {
   const [parentOrigin, setParentOrigin] = useState(null);
-  const [config, setConfig] = useState({ enabled: false, privacyUrl: '' });
-  const [bridge, setBridge] = useState({ phase: 'idle', message: '', startedAt: 0, muted: false });
+  const [config, setConfig] = useState({ enabled: false, privacyUrl: '', officeHandoffAvailable: false });
+  const [bridge, setBridge] = useState({ phase: 'idle', message: '', startedAt: 0, muted: false, officeHandoffStatus: 'idle' });
   const [local, setLocal] = useState('idle');
   const [form, setForm] = useState({ name: '', phone: '', email: '', canCallBack: false, aiConsent: false });
   const [notice, setNotice] = useState('');
@@ -59,9 +59,9 @@ function useVoiceCall(active) {
       if (event.source !== window.parent || event.origin !== parentOrigin || !isVoiceMessage(event.data)) return;
       const data = event.data;
       if (data.type === 'VOICE_CONFIG') {
-        setConfig({ enabled: data.enabled === true, privacyUrl: typeof data.privacyUrl === 'string' ? data.privacyUrl : '' });
+        setConfig({ enabled: data.enabled === true, privacyUrl: typeof data.privacyUrl === 'string' ? data.privacyUrl : '', officeHandoffAvailable: data.officeHandoffAvailable === true });
       } else if (data.type === 'VOICE_STATE' && typeof data.phase === 'string') {
-        setBridge({ phase: data.phase, message: typeof data.message === 'string' ? data.message : '', startedAt: Number(data.startedAt) || 0, muted: data.muted === true });
+        setBridge({ phase: data.phase, message: typeof data.message === 'string' ? data.message : '', startedAt: Number(data.startedAt) || 0, muted: data.muted === true, officeHandoffStatus: typeof data.officeHandoffStatus === 'string' ? data.officeHandoffStatus : 'idle' });
       } else if (data.type === 'VOICE_NOTICE' && typeof data.text === 'string') {
         setNotice(data.text);
       }
@@ -118,6 +118,9 @@ function useVoiceCall(active) {
       end: () => send({ type: 'VOICE_END' }),
       reset,
       withdrawCallback: () => send({ type: 'VOICE_WITHDRAW_CALLBACK' }),
+      officeHandoffAvailable: config.officeHandoffAvailable,
+      officeHandoffStatus: bridge.officeHandoffStatus,
+      requestHandoff: () => send({ type: 'VOICE_OFFICE_HANDOFF' }),
     };
   }, [active, bridge, config, form, local, notice]);
 }

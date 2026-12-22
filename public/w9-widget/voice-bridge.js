@@ -230,15 +230,18 @@
     var socket = null;
     var visitorToken = '';
     var readyTimer;
+    var officeHandoffAvailable = false;
+    var officeHandoffStatus = 'idle';
+    var handoffInFlight = false;
 
     function send(payload) {
       if (iframe.contentWindow) iframe.contentWindow.postMessage(payload, widgetOrigin);
     }
     function publishConfig() {
-      send({ type: 'VOICE_CONFIG', enabled: !!config.enabled, privacyUrl: config.privacyUrl || '', consentVersion: config.consentVersion || '' });
+      send({ type: 'VOICE_CONFIG', enabled: !!config.enabled, privacyUrl: config.privacyUrl || '', consentVersion: config.consentVersion || '', officeHandoffAvailable: officeHandoffAvailable });
     }
     function publishState() {
-      send({ type: 'VOICE_STATE', phase: phase, message: message, startedAt: startedAt, muted: muted });
+      send({ type: 'VOICE_STATE', phase: phase, message: message, startedAt: startedAt, muted: muted, officeHandoffStatus: officeHandoffStatus });
     }
     function setState(next, text) {
       phase = next;
@@ -265,6 +268,8 @@
       // A live call keeps its capability so the visitor can still withdraw callback permission.
       if (!wasLive) visitorToken = '';
       muted = false;
+      officeHandoffStatus = 'idle';
+      handoffInFlight = false;
       setState(next, text);
     }
 
@@ -294,7 +299,7 @@
                 consentVersion: data2.consent_version,
                 privacyUrl: data2.privacy_policy_url || '',
               };
-              // Calling needs the consent version the visitor agrees to.
+              officeHandoffAvailable = data2.office_handoff_available === true;
               config = { enabled: !!site.consentVersion, privacyUrl: site.privacyUrl, consentVersion: site.consentVersion };
             });
           })
@@ -339,8 +344,9 @@
       ws.onmessage = function (event) {
         if (current !== attempt) return;
         if (event.data instanceof ArrayBuffer) { if (audio) audio.play(event.data); return; }
-        var type;
-        try { type = JSON.parse(String(event.data)).type; } catch (e) { return; }
+        var parsed;
+        try { parsed = JSON.parse(String(event.data)); } catch (e) { return; }
+        var type = parsed.type;
         if (type === 'interrupted' && audio) audio.interrupt();
         if (type === 'ready' && phase === 'connecting') {
           clearTimeout(readyTimer);
@@ -349,6 +355,15 @@
           audio.capture(function (frame) {
             if (socket === ws && ws.readyState === 1 && allow(frame.byteLength)) ws.send(frame);
           });
+        }
+        if (type === 'office_handoff' && parsed.status) {
+          var prev = officeHandoffStatus;
+          var next = parsed.status;
+          if (prev === 'connected' && next === 'ringing') return;
+          if (prev === 'unavailable' && next === 'ringing') return;
+          officeHandoffStatus = next;
+          handoffInFlight = false;
+          publishState();
         }
       };
       ws.onclose = function (event) {
@@ -366,6 +381,8 @@
       function cancelled() { return current !== attempt; }
       visitorToken = '';
       muted = false;
+      officeHandoffStatus = 'idle';
+      handoffInFlight = false;
       setState('microphone');
 
       // Microphone first, straight from the visitor's click, so the browser allows audio.
@@ -430,6 +447,33 @@
         muted = data.muted === true;
         audio.setMuted(muted);
         publishState();
+      } else if (data.type === 'VOICE_OFFICE_HANDOFF') {
+        if (phase !== 'live' || !visitorToken || !socket || socket.readyState !== 1) return;
+        if (handoffInFlight || officeHandoffStatus === 'requested' || officeHandoffStatus === 'ringing' || officeHandoffStatus === 'connected') return;
+        handoffInFlight = true;
+        officeHandoffStatus = 'requested';
+        publishState();
+        request(base, 'POST', '/api/voice/public/sessions/office-handoff/', { visitor_token: visitorToken })
+          .then(function (result) {
+            if (current !== attempt) return;
+            handoffInFlight = false;
+            if (officeHandoffStatus === 'requested') {
+              officeHandoffStatus = (result && result.status) || 'requested';
+              publishState();
+            }
+          })
+          .catch(function (error) {
+            if (current !== attempt) return;
+            handoffInFlight = false;
+            officeHandoffStatus = 'idle';
+            var status = error && error.status;
+            var text = status === 503 ? "We couldn't reach the office right now."
+              : status === 429 ? 'Too many requests. Please wait a moment.'
+              : status === 409 ? "We couldn't reach the office. You can keep talking here."
+              : "We couldn't reach the office. You can keep talking here.";
+            send({ type: 'VOICE_NOTICE', text: text });
+            publishState();
+          });
       } else if (data.type === 'VOICE_WITHDRAW_CALLBACK') {
         if (!visitorToken) return;
         request(base, 'POST', '/api/voice/public/sessions/contact/', { visitor_token: visitorToken, contact: { callback_permission: false } })
