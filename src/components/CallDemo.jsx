@@ -66,8 +66,17 @@ const fields = [
 ];
 const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
 
+const HANDOFF_LABEL = {
+  requested: 'Connecting to the office…',
+  ringing: 'Ringing the office…',
+  connected: 'Connected to the office',
+  unavailable: 'No one was available. You\u2019re back with the assistant.',
+};
+
 export function CallDemo({ call }) {
   const { step, startedAt, duration, muted, keypad, digits, rating, patch, start, real } = call;
+  const handoff = call.officeHandoffStatus || 'idle';
+  const showHandoffButton = real && call.officeHandoffAvailable && step === 'active' && handoff !== 'requested' && handoff !== 'ringing' && handoff !== 'connected';
 
   return (
     <div className={card + ' text-[#0b1d51]'}>
@@ -110,13 +119,18 @@ export function CallDemo({ call }) {
 
       {step === 'active' && (
         <>
-          <p role="status" className="text-[14px] font-bold">{muted ? 'You are muted' : 'In call'}</p>
+          <p role="status" className="text-[14px] font-bold">{handoff === 'connected' ? 'Connected to the office' : muted ? 'You are muted' : 'In call'}</p>
           <p className="text-[28px] font-bold"><CallTimer startedAt={startedAt} /></p>
           <div aria-hidden="true" className="my-3 flex h-8 items-center justify-center gap-1">
             {[14, 24, 32, 20, 28, 16, 22].map((height, index) => (
               <span key={index} className={'w-1.5 rounded-full bg-[#0b3c81] ' + (muted ? 'opacity-30' : 'animate-pulse')} style={{ height: muted ? 6 : height, animationDelay: `${index * 120}ms` }} />
             ))}
           </div>
+          {HANDOFF_LABEL[handoff] && (
+            <p role="status" aria-live="polite" className={'mb-3 text-[13px] font-semibold ' + (handoff === 'connected' ? 'text-green-700' : handoff === 'unavailable' ? 'text-amber-700' : 'text-[#334155] animate-pulse')}>
+              {HANDOFF_LABEL[handoff]}
+            </p>
+          )}
           {keypad && (
             <div className="mb-3">
               <p className="mb-2 min-h-5 break-all text-sm tabular-nums">{digits}</p>
@@ -127,10 +141,18 @@ export function CallDemo({ call }) {
               </div>
             </div>
           )}
-          <div className="flex gap-2">
-            <button type="button" aria-pressed={muted} className={toggled(muted)} onClick={() => patch({ muted: !muted })}>{muted ? 'Unmute' : 'Mute'}</button>
-            {!real && <button type="button" aria-pressed={keypad} className={toggled(keypad)} onClick={() => patch({ keypad: !keypad })}>Keypad</button>}
-            <button type="button" className={'min-h-11 flex-1 rounded-lg bg-red-700 px-2 text-sm font-bold text-white hover:bg-red-800' + focus} onClick={call.end}>End</button>
+          <div className="flex flex-col gap-2">
+            <div className="flex gap-2">
+              <button type="button" aria-pressed={muted} className={toggled(muted)} onClick={() => patch({ muted: !muted })}>{muted ? 'Unmute' : 'Mute'}</button>
+              {!real && <button type="button" aria-pressed={keypad} className={toggled(keypad)} onClick={() => patch({ keypad: !keypad })}>Keypad</button>}
+              <button type="button" className={'min-h-11 flex-1 rounded-lg bg-red-700 px-2 text-sm font-bold text-white hover:bg-red-800' + focus} onClick={call.end}>End</button>
+            </div>
+            {showHandoffButton && (
+              <button type="button" className={'min-h-11 w-full rounded-lg border-2 border-[#0b3c81] bg-white px-3 py-2.5 text-sm font-bold text-[#0b3c81] hover:bg-blue-50' + focus} onClick={call.requestHandoff}>
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-1.5 inline-block align-[-3px]"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                Talk to a person
+              </button>
+            )}
           </div>
         </>
       )}
