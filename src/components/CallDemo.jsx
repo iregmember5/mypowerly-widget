@@ -1,5 +1,56 @@
+import { useEffect, useState } from 'react';
 import { clock } from '../lib/useCallDemo';
 import { CallTimer } from './CallTimer';
+
+const connectSteps = [
+  { label: 'Requesting microphone access', icon: '🎤' },
+  { label: 'Connecting to server', icon: '🔗' },
+  { label: 'Preparing AI assistant', icon: '🤖' },
+  { label: 'Almost ready', icon: '✨' },
+];
+
+function ConnectingSteps({ status, onCancel }) {
+  const [visibleCount, setVisibleCount] = useState(1);
+
+  useEffect(() => {
+    if (visibleCount >= connectSteps.length) return;
+    const timer = setTimeout(() => setVisibleCount(count => Math.min(count + 1, connectSteps.length)), 1200);
+    return () => clearTimeout(timer);
+  }, [visibleCount]);
+
+  const currentLabel = status || connectSteps[Math.min(visibleCount - 1, connectSteps.length - 1)].label + '…';
+
+  return (
+    <div className="my-3 space-y-3">
+      <div className="space-y-2 text-left">
+        {connectSteps.map((step, index) => {
+          const done = index < visibleCount - 1;
+          const active = index === visibleCount - 1;
+          const hidden = index >= visibleCount;
+          return (
+            <div
+              key={step.label}
+              className={'flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] transition-all duration-500' + (hidden ? ' max-h-0 overflow-hidden opacity-0 py-0 px-3' : ' max-h-12 opacity-100') + (active ? ' bg-[#dbeafe] font-semibold text-[#0b1d51]' : done ? ' text-[#334155]' : '')}
+            >
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center text-sm">
+                {done ? (
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="8" fill="#16a34a" /><path d="M5 8.5l2 2 4-4" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                ) : active ? (
+                  <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-[#0b3c81] border-t-transparent" />
+                ) : (
+                  <span className="text-sm opacity-40">{step.icon}</span>
+                )}
+              </span>
+              <span>{step.label}</span>
+            </div>
+          );
+        })}
+      </div>
+      <p role="status" className="sr-only">{currentLabel}</p>
+      <button type="button" className={'min-h-9 text-sm font-medium underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b3c81]'} onClick={onCancel}>Cancel</button>
+    </div>
+  );
+}
 
 // Front-end preview of the AI receptionist call. No microphone is used and no call is placed.
 const card = 'rounded-[14px] border border-[#4f8aaa] bg-[#e8f2fb] p-4 text-center';
@@ -54,10 +105,7 @@ export function CallDemo({ call }) {
       )}
 
       {step === 'connecting' && (
-        <>
-          <p role="status" className="my-3 animate-pulse text-[16px] font-bold">{call.status || 'Connecting…'}</p>
-          <button type="button" className={'min-h-9 text-sm font-medium underline' + focus} onClick={call.reset}>Cancel</button>
-        </>
+        <ConnectingSteps status={call.status} onCancel={call.reset} />
       )}
 
       {step === 'active' && (

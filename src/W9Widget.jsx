@@ -23,7 +23,6 @@ const shortcutIcons = {
   'contact-us': 'M5 3h4l2 5-2.5 2a13 13 0 0 0 5.5 5.5l2-2.5 5 2v4a2 2 0 0 1-2 2C10.2 21 3 13.8 3 5a2 2 0 0 1 2-2Z',
   'schedule-an-appointment': 'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-14 4h3m4 0h3m-10 3h3m4 0h3',
   blogs: 'M3 4h15v14a2 2 0 0 0 2 2H5a2 2 0 0 1-2-2V4Zm15 4h3v10a2 2 0 0 1-2 2M6.5 7.5h8v4h-8zM6.5 14.5h8M6.5 17.5h8',
-  'sign-and-submit': 'M14 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9M16 3l5 5-9 9-5 1 1-5 8-10Z',
   'join-web-forms': 'M4 4h16v16H4zM8 9h8m-8 4h8m-8 4h5m11-11v6m-3-3h6',
 };
 
@@ -140,7 +139,6 @@ const W9Widget = () => {
     { value: 'w9-request', label: 'W9 - Vendor Compliance' },
     { value: 'schedule-an-appointment', label: 'Schedule an Appointment' },
     { value: 'blogs', label: 'Blogs' },
-    { value: 'sign-and-submit', label: 'Sign and Submit' },
     { value: 'join-web-forms', label: 'Join / Web Forms' },
   ];
   const shortcutOptions = serviceOptions.filter(option => option.value);
@@ -473,10 +471,6 @@ const W9Widget = () => {
   };
 
   const handleServiceSelect = (service) => {
-    if (service === 'sign-and-submit') {
-      window.open(`https://clientportalgo.com/sign-and-submit?workspace=${encodeURIComponent(widgetId)}&app=documents`, '_blank', 'noopener,noreferrer');
-      return;
-    }
     if (!service) {
       toast.push(<Notification type="danger">Please select a service</Notification>);
       return;
@@ -509,10 +503,6 @@ const W9Widget = () => {
   const handleShortcutClick = (service) => {
     setShortcutTooltip(null);
     if (loading) return;
-    if (service === 'sign-and-submit') {
-      handleServiceSelect(service);
-      return;
-    }
     if (isOpen && activeService === service) {
       handleClose();
       return;
@@ -556,7 +546,7 @@ const W9Widget = () => {
   };
 
   return (
-    <div className={isOpen ? 'widget-root widget-root-open' : 'widget-root'} style={{ 
+    <div style={{ 
       fontFamily: "'Poppins', system-ui, -apple-system, sans-serif",
       position: 'fixed',
       bottom: '-5px',
@@ -569,15 +559,8 @@ const W9Widget = () => {
       display: isValidating ? 'none' : 'block',
       pointerEvents: isOpen ? 'auto' : 'none'
     }}>
-      <style>{`
-        @media (max-width: 420px) {
-          .widget-root-open { inset: 0 !important; padding: 0 !important; }
-          .widget-root-open .widget-launcher { display: none; }
-          .widget-root-open .widget-panel { width: 100% !important; height: 100% !important; max-height: 100% !important; border-radius: 16px !important; }
-        }
-      `}</style>
       {(!isOpen || canShowShortcuts) && (
-        <div className="widget-launcher relative flex items-end gap-4" style={isOpen ? { position: 'absolute', right: 15, bottom: 15 } : undefined}>
+        <div className="relative flex items-end gap-4" style={isOpen ? { position: 'absolute', right: 15, bottom: 15 } : undefined}>
           {!isOpen && call.live && (
             <button
               type="button"
@@ -838,7 +821,7 @@ const W9Widget = () => {
       )}
 
       {isOpen && (
-        <div className="widget-panel" style={{
+        <div style={{
           width: canShowShortcuts ? 'min(360px, calc(100vw - 88px))' : 'min(360px, calc(100vw - 24px))',
           maxHeight: canShowShortcuts ? 'calc(100dvh - 96px)' : 'calc(100dvh - 24px)',
           height: panelHeight,
@@ -1111,7 +1094,6 @@ const W9Widget = () => {
               <DemoService key={demoService} service={demoService} payWidget={payWidget} webFormsView={webFormsView} onWebFormsViewChange={view => { setWebFormsView(view); contentRef.current?.scrollTo({ top: 0 }); }} />
             ) : !showServiceForm ? (
               <WidgetHome
-                workspaceId={widgetId}
                 siteName={siteName}
                 appearance={appearance}
                 options={dropdownOptions}
