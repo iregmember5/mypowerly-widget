@@ -149,13 +149,13 @@ export default function WidgetHome({ siteName, workspaceId, appearance = {}, opt
 
   return (
     <div className="flex flex-1 flex-col px-4 pb-4 pt-3 text-[#0b1d51]">
-      <div className="relative flex min-w-0 flex-wrap items-stretch gap-2">
-        {appearance.showBadge !== false && <div className="flex min-w-[180px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full border border-white/70 bg-gradient-to-r from-[#bcd6fb] via-[#d8e6fd] to-[#fde3b8] px-2 py-2 text-[clamp(9px,2.8vw,11px)] font-bold leading-tight tracking-tight text-[#0b1d51] shadow-sm">
+      <div className="relative flex min-w-0 flex-nowrap items-stretch gap-2 max-[340px]:flex-wrap">
+        {appearance.showBadge !== false && <div className="flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full border border-white/70 bg-gradient-to-r from-[#bcd6fb] via-[#d8e6fd] to-[#fde3b8] px-2 py-2 text-[clamp(9px,2.8vw,11px)] font-bold leading-tight tracking-tight text-[#0b1d51] shadow-sm max-[340px]:basis-full">
           <svg aria-hidden="true" className="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="#f5b731">
             <path d="M10 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Z" />
             <path d="M19 14l.9 2.6L22.5 17.5l-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9L19 14Z" />
           </svg>
-          <span>{appearance.badgeText || 'Instant W-9 & 1099 with AI'}</span>
+          <span className="truncate max-[340px]:whitespace-normal max-[340px]:text-center">{appearance.badgeText || 'Instant W-9 & 1099 with AI'}</span>
         </div>}
         <div ref={portalMenuRef} className="flex shrink-0">
           <button ref={portalTriggerRef} type="button" aria-expanded={portalMenuOpen} aria-controls="portal-login-menu" onClick={() => setPortalMenuOpen(isOpen => !isOpen)} className="flex items-center gap-1 rounded-full border border-[#0b1d51] bg-white px-3 py-2 text-[11px] font-bold leading-tight text-[#0b1d51] shadow-sm transition-colors hover:bg-[#e8f2fb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b3c81]">
