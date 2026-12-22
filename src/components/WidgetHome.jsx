@@ -7,6 +7,7 @@ const iconPaths = {
   'schedule-an-appointment': 'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-14 4h3m4 0h3m-10 3h3m4 0h3',
   'get-in-touch': 'M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.6-4.1A8.5 8.5 0 1 1 21 11.5Z',
   blogs: 'M3 4h15v14a2 2 0 0 0 2 2H5a2 2 0 0 1-2-2V4Zm15 4h3v10a2 2 0 0 1-2 2M6.5 7.5h8v4h-8zM6.5 14.5h8M6.5 17.5h8',
+  'sign-and-submit': 'M14 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9M16 3l5 5-9 9-5 1 1-5 8-10Z',
   'join-web-forms': 'M4 4h16v16H4zM8 9h8m-8 4h8m-8 4h5m11-11v6m-3-3h6',
   'share-contact': 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm11-1v6m-3-3h6',
 };
@@ -40,7 +41,7 @@ function ServiceIcon({ value }) {
   }
   return <svg {...common}><path d={iconPaths[value] || iconPaths['email-us']} /></svg>;
 }
-export default function WidgetHome({ siteName, appearance = {}, options, selectedService, onServiceChange, onContinue, scrollContainerRef }) {
+export default function WidgetHome({ siteName, workspaceId, appearance = {}, options, selectedService, onServiceChange, onContinue, scrollContainerRef }) {
   const [open, setOpen] = useState(false);
   const [portalMenuOpen, setPortalMenuOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -86,11 +87,13 @@ export default function WidgetHome({ siteName, appearance = {}, options, selecte
 
   useEffect(() => {
     if (!open) return;
-    const frame = requestAnimationFrame(() => {
+    const scrollToLastOption = () => {
       const container = scrollContainerRef?.current;
       container?.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
-    });
-    return () => cancelAnimationFrame(frame);
+    };
+    const frame = requestAnimationFrame(scrollToLastOption);
+    const timer = setTimeout(scrollToLastOption, 180);
+    return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
   }, [open, scrollContainerRef]);
 
   useEffect(() => {
@@ -146,13 +149,13 @@ export default function WidgetHome({ siteName, appearance = {}, options, selecte
 
   return (
     <div className="flex flex-1 flex-col px-4 pb-4 pt-3 text-[#0b1d51]">
-      <div className="relative flex min-w-0 items-stretch gap-2">
-        {appearance.showBadge !== false && <div className="flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full border border-white/70 bg-gradient-to-r from-[#bcd6fb] via-[#d8e6fd] to-[#fde3b8] px-2 py-2 text-[clamp(9px,2.8vw,11px)] font-bold leading-tight tracking-tight text-[#0b1d51] shadow-sm">
+      <div className="relative flex min-w-0 flex-nowrap items-stretch gap-2 max-[340px]:flex-wrap">
+        {appearance.showBadge !== false && <div className="flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full border border-white/70 bg-gradient-to-r from-[#bcd6fb] via-[#d8e6fd] to-[#fde3b8] px-2 py-2 text-[clamp(9px,2.8vw,11px)] font-bold leading-tight tracking-tight text-[#0b1d51] shadow-sm max-[340px]:basis-full">
           <svg aria-hidden="true" className="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="#f5b731">
             <path d="M10 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Z" />
             <path d="M19 14l.9 2.6L22.5 17.5l-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9L19 14Z" />
           </svg>
-          <span>{appearance.badgeText || 'Instant W-9 & 1099 with AI'}</span>
+          <span className="truncate max-[340px]:whitespace-normal max-[340px]:text-center">{appearance.badgeText || 'Instant W-9 & 1099 with AI'}</span>
         </div>}
         <div ref={portalMenuRef} className="flex shrink-0">
           <button ref={portalTriggerRef} type="button" aria-expanded={portalMenuOpen} aria-controls="portal-login-menu" onClick={() => setPortalMenuOpen(isOpen => !isOpen)} className="flex items-center gap-1 rounded-full border border-[#0b1d51] bg-white px-3 py-2 text-[11px] font-bold leading-tight text-[#0b1d51] shadow-sm transition-colors hover:bg-[#e8f2fb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b3c81]">
@@ -163,7 +166,7 @@ export default function WidgetHome({ siteName, appearance = {}, options, selecte
           </button>
           <div id="portal-login-menu" inert={!portalMenuOpen} className={'portal-menu absolute inset-x-0 top-full z-30 mt-2 rounded-xl border border-[#d5deed] bg-white p-3 text-left text-[#0b1d51] shadow-[0_12px_30px_rgba(11,29,81,0.18)] ' + (portalMenuOpen ? 'portal-menu-open' : 'portal-menu-closed')} aria-label="Portal login options">
             <p className="portal-menu-heading px-1 pb-1 text-[11px] font-medium uppercase tracking-wide text-[#64748b]">Choose your portal</p>
-            <a href="https://midamericataxplanners.com/login" target="_blank" rel="noopener noreferrer" onClick={closePortalMenu} className="portal-menu-item flex min-h-[68px] items-center gap-3 rounded-lg px-1.5 py-2 transition-colors hover:bg-[#f5f8fd] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0b3c81]">
+            <a href={`https://clientportalgo.com/sign-and-submit?workspace=${encodeURIComponent(workspaceId)}&app=documents`} target="_blank" rel="noopener noreferrer" onClick={closePortalMenu} className="portal-menu-item flex min-h-[68px] items-center gap-3 rounded-lg px-1.5 py-2 transition-colors hover:bg-[#f5f8fd] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0b3c81]">
               <span className="portal-menu-icon grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#eef4fd] text-[#0b1d51]">
                 <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20v-1.6a6.5 6.5 0 0 1 13 0V20"/></svg>
               </span>
