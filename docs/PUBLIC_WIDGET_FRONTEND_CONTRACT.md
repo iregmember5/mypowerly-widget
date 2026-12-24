@@ -140,3 +140,43 @@ Owners configure multiple tax forms and compliance packets per domain at
 Public validation returns only the saved permitted forms/packets and the full
 workspace vendor catalog, unfiltered by those selections. See
 [the backend handoff](DOMAIN_WIDGET_BACKEND_HANDOFF.md).
+
+## Blogs: latest articles
+
+The **Blogs** service lists the owner's latest published articles. It makes no
+extra request: the list arrives in the validation response as
+`widget_settings.blog`.
+
+```json
+"blog": {
+  "enabled": true,
+  "blog_url": "https://blog.example.com/",
+  "posts": [
+    {
+      "title": "Small business tax deadlines for 2027",
+      "excerpt": "Every federal filing date a small business owner needs this year.",
+      "url": "https://blog.example.com/small-business-tax-deadlines-2027/",
+      "published_at": "2026-12-18T15:00:00Z",
+      "image_url": "https://cdn.example.com/cover.jpg",
+      "image_alt": "Calendar on a desk"
+    }
+  ]
+}
+```
+
+- Shown only when `enabled` is exactly `true` and `blog_url` is https. Otherwise
+  Blogs keeps its placeholder.
+- At most five posts, in the order sent. A post is dropped unless it has a title
+  and an https `url` on **`blog_url`'s host**, so the widget never links anywhere
+  the blog does not live. Duplicates, unsafe images and over-long text are dropped
+  or trimmed.
+- The widget lists articles only. Each one opens its real page on the owner's
+  blog in the visitor's own tab (`target="_top"`), so the article page is what
+  search engines index. "See all articles" opens `blog_url`.
+- Local preview: add `&blogDemo=1` (sample articles) or `&blogDemo=1&blogEmpty=1`
+  (empty state) to the usual local URL. Localhost with `dev=true` only. A real
+  `widget_settings.blog` takes precedence.
+
+Implemented in `src/lib/blogFeed.js` and `src/components/BlogPosts.jsx`, covered by
+`tests/blogFeed.test.js`. The backend side is specified in the admin
+repository's `docs/blog-domains-backend-handoff.md`, section 7.

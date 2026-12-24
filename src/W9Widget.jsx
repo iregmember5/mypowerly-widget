@@ -10,7 +10,9 @@ import { readPublicTaxChoices, taxSelectionPayload, deliveryConfirmed, publicMes
 import { getEmbeddingOrigin } from './lib/embeddingOrigin';
 import { readContactForm, readDevContactForm, readLauncherImages } from './lib/contactForms';
 import { readPayUsWidget, readDevPayUsWidget } from './lib/payUs';
+import { readBlogFeed, readDevBlogFeed } from './lib/blogFeed';
 import ContactQr from './components/ContactQr';
+import BlogPosts from './components/BlogPosts';
 import { readAppearance, shade, DEFAULT_APPEARANCE } from './lib/appearance';
 import { Notification, toast } from './components/Toast';
 
@@ -44,6 +46,7 @@ const W9Widget = () => {
   const [demoService, setDemoService] = useState(null);
   const [contactForm, setContactForm] = useState(null);
   const [payWidget, setPayWidget] = useState(null);
+  const [blogFeed, setBlogFeed] = useState(null);
   const [appearance, setAppearance] = useState(DEFAULT_APPEARANCE);
   const [launcherImages, setLauncherImages] = useState({ parrot: '', egg: '' });
   const [webFormsView, setWebFormsView] = useState(null);
@@ -197,6 +200,7 @@ const W9Widget = () => {
     setAppearance(readAppearance(settings));
     setContactForm(readContactForm(settings) || readDevContactForm(window.location.search, window.location.hostname));
     setPayWidget(readPayUsWidget(settings) || readDevPayUsWidget(window.location.search, window.location.hostname));
+    setBlogFeed(readBlogFeed(settings) || readDevBlogFeed(window.location.search, window.location.hostname));
     setFooterContent(readFooterContent(settings, readAppearance(settings)));
   }, []);
 
@@ -1090,6 +1094,8 @@ const W9Widget = () => {
               <DemoSupportPage key={contactView} view={contactView} />
             ) : demoService === 'share-contact' && contactForm ? (
               <ContactQr key="share-contact" form={contactForm} apiBaseUrl={apiBaseUrl} />
+            ) : demoService === 'blogs' && blogFeed ? (
+              <BlogPosts key="blogs" feed={blogFeed} />
             ) : demoService ? (
               <DemoService key={demoService} service={demoService} payWidget={payWidget} webFormsView={webFormsView} onWebFormsViewChange={view => { setWebFormsView(view); contentRef.current?.scrollTo({ top: 0 }); }} />
             ) : !showServiceForm ? (
