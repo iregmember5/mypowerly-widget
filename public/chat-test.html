@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Support Chat test page</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 44rem; margin: 3rem auto; padding: 0 1rem; line-height: 1.55; color: #111827; }
+      code { background: #f3f4f6; padding: 0.1rem 0.35rem; border-radius: 4px; overflow-wrap: anywhere; }
+      .bad { color: #b91c1c; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <h1>Support Chat test page</h1>
+    <p>
+      This page plays the part of a customer's website. Its address, <code id="origin"></code>, is the origin the backend
+      checks, so in MyPowerly it must be registered twice for the workspace: as a <b>MyPowerly Widget</b> domain, and as a
+      website on <b>Support Inbox → Website chat setup</b>.
+    </p>
+    <p id="status"></p>
+    <p>Open the widget (bottom right), choose <b>Chat</b>, send a message, then tap <b>Talk to a person</b>.</p>
+    <script>
+      (function () {
+        document.getElementById('origin').textContent = location.origin;
+        var params = new URLSearchParams(location.search);
+        var workspace = params.get('ws') || '';
+        var chat = params.get('chat') || '';
+        var status = document.getElementById('status');
+        if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+          status.className = 'bad';
+          status.textContent = 'Open this page over https (for example through a cloudflared tunnel).';
+        }
+        if (!workspace || !chat) {
+          status.className = 'bad';
+          status.textContent = 'Add ?ws=<workspace id>&chat=<Support Chat public id> to this address. Both are shown in Website chat setup.';
+          return;
+        }
+        // Loads this server's own widget build, so the change can be tested before it is deployed.
+        var script = document.createElement('script');
+        script.src = '/w9-widget/widget.js';
+        script.id = workspace;
+        script.setAttribute('data-support-chat', chat);
+        script.setAttribute('data-widget-url', '/');
+        document.body.appendChild(script);
+      })();
+    </script>
+  </body>
+</html>

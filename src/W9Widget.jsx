@@ -6,6 +6,8 @@ import W9QuickRequest from './components/W9QuickRequest';
 import { DemoAiChat, DemoService, DemoSupportPage } from './components/DemoServices';
 import { CallTimer } from './components/CallTimer';
 import { useCall } from './lib/useVoiceCall';
+import { useSupportChat } from './lib/useSupportChat';
+import { SupportChat } from './components/SupportChat';
 import { readPublicTaxChoices, taxSelectionPayload, deliveryConfirmed, publicMessage, selectionUnavailable } from './lib/publicTaxForms';
 import { getEmbeddingOrigin } from './lib/embeddingOrigin';
 import { readContactForm, readDevContactForm, readLauncherImages } from './lib/contactForms';
@@ -131,8 +133,10 @@ const W9Widget = () => {
     postDrag('WIDGET_DRAG_END', event, start);
   };
 
+  // Real Support Chat (AI, then a person on request) when the site has it; otherwise the preview chat.
+  const supportChat = useSupportChat(isOpen && contactView === 'chat' && chatTab === 'ai');
   const chatTabs = [
-    ...(availableServices.aiChatbot ? [{ id: 'ai', label: 'AI Chat' }] : []),
+    ...(availableServices.aiChatbot || supportChat ? [{ id: 'ai', label: supportChat ? 'Chat' : 'AI Chat' }] : []),
     ...(availableServices.liveChat ? [{ id: 'live', label: 'Live Chat' }] : []),
   ];
   const serviceOptions = [
@@ -1063,9 +1067,9 @@ const W9Widget = () => {
                     </button>
                   ))}
                 </div>
-                {availableServices.aiChatbot && (
+                {(availableServices.aiChatbot || supportChat) && (
                   <div id="chat-panel-ai" role="tabpanel" aria-labelledby="chat-tab-ai" tabIndex={0} hidden={chatTab !== 'ai'} className="min-h-0 flex-1">
-                    <DemoAiChat siteName={siteName} />
+                    {supportChat ? <SupportChat chat={supportChat} siteName={siteName} /> : <DemoAiChat siteName={siteName} />}
                   </div>
                 )}
                 {availableServices.liveChat && (
