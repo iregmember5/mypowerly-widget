@@ -8,7 +8,20 @@
   // =========================================
 
   const widgetId = document.currentScript.getAttribute('id');
-  const widgetUrl = DEV_MODE ? DEV_WIDGET_URL : PROD_WIDGET_URL;
+  // Support Chat (human handoff) public id from the embed code, for the pilot; see chat-bridge.js.
+  const supportChatId = (document.currentScript.getAttribute('data-support-chat') || '').trim();
+  // Testing over an https tunnel: a page may load the widget from its own origin, never from anywhere else.
+  const ownWidgetUrl = (function () {
+    const value = document.currentScript.getAttribute('data-widget-url');
+    if (!value) return '';
+    try {
+      const url = new URL(value, location.href);
+      return url.origin === location.origin ? url.href : '';
+    } catch (e) {
+      return '';
+    }
+  })();
+  const widgetUrl = ownWidgetUrl || (DEV_MODE ? DEV_WIDGET_URL : PROD_WIDGET_URL);
   const devParams = DEV_MODE ? `&dev=true&devDomain=${encodeURIComponent(DEV_DOMAIN)}` : '';
   
   if (!widgetId) {
@@ -207,5 +220,17 @@
       }
     };
     document.head.appendChild(voiceScript);
+
+    // Support Chat also runs in this page, because the chat API checks the registered website origin.
+    const apiBases = ['https://mypowerly.com/v1', 'https://esign-admin.signmary.com'];
+    const chatScript = document.createElement('script');
+    chatScript.src = widgetOrigin + '/w9-widget/chat-bridge.js' + (DEV_MODE ? '' : '?v=' + Date.now());
+    chatScript.async = true;
+    chatScript.onload = function() {
+      if (window.MyPowerlyChat) {
+        window.MyPowerlyChat.start({ widgetId: widgetId, supportChatId: supportChatId, iframe: iframe, widgetOrigin: widgetOrigin, apiBases: apiBases });
+      }
+    };
+    document.head.appendChild(chatScript);
   }
 })();
