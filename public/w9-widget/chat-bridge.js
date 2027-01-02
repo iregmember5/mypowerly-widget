@@ -39,7 +39,8 @@
     return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
   }
 
-  function request(base, method, path, body, token) {
+  /** Resolves to the envelope's data, or with raw to the whole body (the transcript's conversation sits beside data). */
+  function request(base, method, path, body, token, raw) {
     var headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
     if (token) headers.Authorization = 'Bearer ' + token;
     return fetch(base + path, {
@@ -50,7 +51,7 @@
       body: body === undefined ? undefined : JSON.stringify(body),
     }).then(function (response) {
       return response.json().catch(function () { return null; }).then(function (json) {
-        if (response.ok && !(isRow(json) && json.success === false)) return isRow(json) && 'success' in json ? json.data : json;
+        if (response.ok && !(isRow(json) && json.success === false)) return raw || !(isRow(json) && 'success' in json) ? json : json.data;
         var error = new Error('chat request failed');
         error.status = response.status;
         error.serverMessage = isRow(json) ? str(json.message) || str(json.detail) : '';
@@ -127,6 +128,8 @@
     var active = false;
     var timer = 0;
     var refreshing = null;
+    var loading = null;
+    var configTries = 0;
 
     function send(payload) {
       if (iframe.contentWindow) iframe.contentWindow.postMessage(payload, widgetOrigin);
@@ -143,6 +146,7 @@
         agentName: state.agentName,
         messages: state.messages.concat(state.pending),
         busy: state.busy,
+        handingOff: state.handingOff === true,
         error: state.error,
       });
     }
@@ -186,9 +190,10 @@
       var messages = [];
       var conversation = null;
       function page(n) {
-        return request(base, 'GET', conversationPath('messages/') + '?page=' + n, undefined, current.token).then(function (data) {
+        return request(base, 'GET', conversationPath('messages/') + '?page=' + n, undefined, current.token, true).then(function (data) {
           if (current !== session) return;
-          conversation = readConversation(isRow(data) && data.conversation ? data.conversation : null) || conversation;
+          // The live state (ai_active, waiting_agent, human_active, ticketed, closed) comes with every transcript page.
+          conversation = readConversation(isRow(data) && isRow(data.conversation) ? data.conversation : isRow(data) && isRow(data.data) ? data.data.conversation : null) || conversation;
           var list = readList(data);
           list.rows.forEach(function (row) {
             var message = toMessage(row);
@@ -267,6 +272,7 @@
       if (state.busy) return;
       var ready = session && state.status !== 'closed' ? Promise.resolve() : (session = null, startConversation());
       state.busy = true;
+      state.handingOff = true;
       state.error = '';
       publishState();
       ready
@@ -274,10 +280,12 @@
         .then(function (data) {
           applyConversation(readConversation(data));
           state.busy = false;
+          state.handingOff = false;
           return refresh();
         })
         .catch(function (error) {
           state.busy = false;
+          state.handingOff = false;
           state.error = friendly(error);
           publishState();
         });
@@ -313,14 +321,22 @@
               base = candidate;
               publicId = id;
               storageKey = 'mypowerly.supportChat.' + id;
-              config = { enabled: true, greeting: isRow(data) ? pick(data, 'welcome_message', 'greeting', 'settings.welcome_message') : '' };
+              config = { enabled: true, greeting: isRow(data) ? pick(data, 'welcome_text', 'welcome_message', 'greeting', 'settings.welcome_message') : '' };
               restore();
               if (session) refresh();
             });
           })
-          .catch(function () { return tryBase(); });
+          .catch(function (error) {
+            console.warn('[MyPowerly chat] could not load Support Chat from ' + candidate + ':', (error && (error.status || error.message)) || error);
+            return tryBase();
+          });
       }
-      return tryBase().then(publishConfig);
+      loading = tryBase().then(function () {
+        loading = null;
+        if (!config.enabled) console.warn('[MyPowerly chat] Support Chat is off for this page: no enabled chat widget was found.');
+        publishConfig();
+      });
+      return loading;
     }
 
     window.addEventListener('message', function (event) {
@@ -329,6 +345,8 @@
       var data = event.data;
       if (!isRow(data) || typeof data.type !== 'string' || data.type.indexOf('CHAT_') !== 0) return;
       if (data.type === 'CHAT_CONFIG_REQUEST') {
+        // A failed first load (network blip) is tried again when the widget asks, a few times at most.
+        if (!config.enabled && !loading && configTries++ < 5) loadConfig();
         publishConfig();
         publishState();
         return;
@@ -346,6 +364,12 @@
       } else if (data.type === 'CHAT_NEW') {
         endSession('');
       }
+    });
+
+    // A config sent while the iframe was still loading is lost, so send it again once it has loaded.
+    iframe.addEventListener('load', function () {
+      publishConfig();
+      publishState();
     });
 
     document.addEventListener('visibilitychange', function () {
