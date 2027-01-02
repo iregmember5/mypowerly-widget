@@ -20,6 +20,7 @@ export function readChatState(data) {
     ticketReference: text(data?.ticketReference),
     agentName: text(data?.agentName),
     busy: data?.busy === true,
+    handingOff: data?.handingOff === true,
     error: text(data?.error),
     messages: messages
       .filter(message => message && typeof message === 'object' && text(message.text))
@@ -33,7 +34,7 @@ export function readChatState(data) {
   };
 }
 
-const EMPTY = { started: false, status: '', ticketReference: '', agentName: '', busy: false, error: '', messages: [] };
+const EMPTY = { started: false, status: '', ticketReference: '', agentName: '', busy: false, handingOff: false, error: '', messages: [] };
 
 /** Null when not embedded or Support Chat is off for this site: the caller shows the preview chat. */
 export function useSupportChat(visible) {
@@ -65,6 +66,17 @@ export function useSupportChat(visible) {
     window.parent.postMessage({ type: 'CHAT_CONFIG_REQUEST' }, parentOrigin);
     return () => window.removeEventListener('message', onMessage);
   }, [parentOrigin]);
+
+  // The page's chat bridge may load after this frame, or its first answer may be lost: ask again until it answers.
+  useEffect(() => {
+    if (!parentOrigin || config.enabled) return undefined;
+    let tries = 0;
+    const timer = setInterval(() => {
+      if (++tries > 10) clearInterval(timer);
+      else window.parent.postMessage({ type: 'CHAT_CONFIG_REQUEST' }, parentOrigin);
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [parentOrigin, config.enabled]);
 
   const send = useCallback(payload => {
     if (origin.current) window.parent.postMessage(payload, origin.current);

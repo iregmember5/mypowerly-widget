@@ -35,6 +35,12 @@
           status.textContent = 'Add ?ws=<workspace id>&chat=<Support Chat public id> to this address. Both are shown in Website chat setup.';
           return;
         }
+        var uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        if (!uuid.test(workspace) || !uuid.test(chat)) {
+          status.className = 'bad';
+          status.textContent = 'The ' + (!uuid.test(workspace) ? 'workspace id (ws)' : 'Chat ID (chat)') + ' in this address is not a full id. Copy it again from Website chat setup.';
+          return;
+        }
         // Loads this server's own widget build, so the change can be tested before it is deployed.
         var script = document.createElement('script');
         script.src = '/w9-widget/widget.js';
